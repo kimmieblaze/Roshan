@@ -1,0 +1,4 @@
+This file should contain a filter icon.
+Suggested dimensions: 24x24px
+Format: SVG or PNG
+Theme: Filter/funnel icon

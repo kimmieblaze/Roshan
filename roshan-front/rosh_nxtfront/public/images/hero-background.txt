@@ -1,0 +1,4 @@
+This file should contain a hero background image for the homepage.
+Suggested dimensions: 1920x1080px
+Format: JPG or PNG
+Theme: Professional education/learning environment

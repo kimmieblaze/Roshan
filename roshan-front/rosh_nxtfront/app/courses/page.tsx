@@ -1,0 +1,36 @@
+'use client'
+
+import { useAuth } from '@/components/providers/AuthProvider'
+import { CourseCatalog } from '@/components/CourseCatalog'
+import { Header } from '@/components/Header'
+import { useRouter } from 'next/navigation'
+
+export default function CoursesPage() {
+  const { user } = useAuth()
+  const router = useRouter()
+
+  const handleCourseSelect = (course: any) => {
+    router.push(`/courses/${course.id}`)
+  }
+
+  const handleEnrollClick = (courseId: string) => {
+    if (!user) {
+      router.push(`/login?redirect=/courses/${courseId}`)
+      return
+    }
+    router.push(`/courses/${courseId}`)
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header currentView="courses" onViewChange={() => {}} />
+      
+      <main className="container mx-auto px-4 py-8">
+        <CourseCatalog 
+          onCourseSelect={handleCourseSelect}
+          onEnroll={handleEnrollClick}
+        />
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,4 @@
+This file should contain a star icon for ratings.
+Suggested dimensions: 16x16px or 20x20px
+Format: SVG or PNG
+Theme: 5-point star icon

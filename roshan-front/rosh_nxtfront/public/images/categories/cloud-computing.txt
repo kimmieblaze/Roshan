@@ -1,0 +1,4 @@
+This file should contain an icon or image representing Cloud Computing courses.
+Suggested dimensions: 64x64px or 128x128px
+Format: PNG or SVG
+Theme: Cloud/server related icon

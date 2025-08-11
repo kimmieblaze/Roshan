@@ -1,0 +1,4 @@
+This file should contain a search icon.
+Suggested dimensions: 24x24px
+Format: SVG or PNG
+Theme: Magnifying glass icon

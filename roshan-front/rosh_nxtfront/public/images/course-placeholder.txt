@@ -1,0 +1,4 @@
+This file should contain a default placeholder image for courses without custom images.
+Suggested dimensions: 400x250px
+Format: JPG or PNG
+Theme: Generic education/learning icon or pattern

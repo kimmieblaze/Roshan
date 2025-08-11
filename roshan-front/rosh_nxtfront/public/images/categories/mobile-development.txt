@@ -1,0 +1,4 @@
+This file should contain an icon or image representing Mobile Development courses.
+Suggested dimensions: 64x64px or 128x128px
+Format: PNG or SVG
+Theme: Mobile device/app related icon

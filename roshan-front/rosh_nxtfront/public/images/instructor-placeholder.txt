@@ -1,0 +1,4 @@
+This file should contain a default placeholder image for instructors without avatars.
+Suggested dimensions: 200x200px
+Format: JPG or PNG
+Theme: Professional headshot placeholder or silhouette

@@ -1,0 +1,4 @@
+This file should contain a users/people icon.
+Suggested dimensions: 20x20px
+Format: SVG or PNG
+Theme: Multiple people silhouettes
