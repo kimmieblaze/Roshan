@@ -1,17 +1,19 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './ui/card'
-import { Badge } from './ui/badge'
+import { Card, CardContent, CardTitle } from './ui/card'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 import { Slider } from './ui/slider'
-import { Search, Star, Users, Clock, BookOpen, Filter, SortAsc } from 'lucide-react'
+import { Search, Users, Clock, BookOpen, Filter, SortAsc } from 'lucide-react'
 import { toast } from 'sonner'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible'
+import { Collapsible, CollapsibleContent } from './ui/collapsible'
 import { apiService } from '@/lib/api'
 import { formatKES } from '@/lib/utils'
+import { Badge } from './ui/badge'
+import Image from "next/image"
+
 
 interface Course {
   id: string
@@ -21,20 +23,26 @@ interface Course {
   duration: string
   student_count: number
   price: number
-  image: string
+  image: string;
+  image_upload: string;
   start_date: string
   end_date: string
   schedule: string
 }
 
-
-
 interface CourseCatalogProps {
   onCourseSelect: (course: Course) => void
-  onEnroll: (courseId: string) => void
 }
 
-export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) {
+// Define an interface for the filter object
+interface CourseFilters {
+  ordering: string;
+  search?: string;
+  min_price?: number;
+  max_price?: number;
+}
+
+export function CourseCatalog({ onCourseSelect }: CourseCatalogProps) {
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -46,6 +54,33 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
 
   // Debounced search
   const [searchDebounceTimer, setSearchDebounceTimer] = useState<NodeJS.Timeout>()
+
+  const fetchFilteredCourses = useCallback(async () => {
+    try {
+      setLoading(true)
+      const filters: CourseFilters = {
+       ordering: selectedSort
+      }
+
+      if (searchTerm) filters.search = searchTerm
+      if (priceRange[0] > 0) filters.min_price = priceRange[0]
+      if (priceRange[1] < 1000) filters.max_price = priceRange[1]
+
+      const response = await apiService.getCourses(filters)
+
+      if (response.error) {
+        throw new Error(response.error)
+      }
+
+      setCourses(response.data || [])
+    } catch (error) {
+      toast.error('Failed to filter courses')
+      console.error('Error filtering courses:', error)
+    } finally {
+      setLoading(false)
+    }
+  }, [searchTerm, selectedSort, priceRange])
+
 
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -74,32 +109,6 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
     fetchInitialData()
   }, [])
 
-  const fetchFilteredCourses = useCallback(async () => {
-    try {
-      setLoading(true)
-      const filters: any = {
-        ordering: selectedSort
-      }
-
-      if (searchTerm) filters.search = searchTerm
-      if (priceRange[0] > 0) filters.min_price = priceRange[0]
-      if (priceRange[1] < 1000) filters.max_price = priceRange[1]
-
-      const response = await apiService.getCourses(filters)
-
-      if (response.error) {
-        throw new Error(response.error)
-      }
-
-      setCourses(response.data || [])
-    } catch (error) {
-      toast.error('Failed to filter courses')
-      console.error('Error filtering courses:', error)
-    } finally {
-      setLoading(false)
-    }
-  }, [searchTerm, selectedSort, priceRange])
-
   // Debounced search effect
   useEffect(() => {
     if (searchDebounceTimer) {
@@ -113,12 +122,12 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
     setSearchDebounceTimer(timer)
 
     return () => clearTimeout(timer)
-  }, [searchTerm])
+  }, [searchTerm, fetchFilteredCourses, searchDebounceTimer])
 
   // Immediate filter effect for non-search filters
   useEffect(() => {
     fetchFilteredCourses()
-  }, [selectedSort, priceRange])
+  }, [selectedSort, priceRange, fetchFilteredCourses])
 
   const resetFilters = () => {
     setSearchTerm('')
@@ -170,7 +179,7 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
           <div className="relative md:col-span-6">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
-              placeholder="Search courses, instructors, topics..."
+               placeholder="Search courses, instructors, topics..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
@@ -178,14 +187,14 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
           </div>
 
           <div className="md:col-span-2 flex gap-2">
-            <Button
+           <Button
               variant="outline"
               onClick={() => setFiltersOpen(!filtersOpen)}
               className="flex-1"
             >
               <Filter className="h-4 w-4 mr-2" />
               Filters
-            </Button>
+           </Button>
           </div>
         </div>
 
@@ -195,34 +204,34 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
             <div className="grid gap-6 md:grid-cols-3">
               {/* Sort */}
               <div className="space-y-2">
-                <label className="text-sm font-medium">Sort by</label>
+                 <label className="text-sm font-medium">Sort by</label>
                 <Select value={selectedSort} onValueChange={setSelectedSort}>
                   <SelectTrigger>
                     <SortAsc className="h-4 w-4 mr-2" />
                     <SelectValue />
-                  </SelectTrigger>
+                   </SelectTrigger>
                   <SelectContent>
                     {sortingOptions.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
-                        {option.label}
+                         {option.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              {/* Price Range */}
+               {/* Price Range */}
               <div className="space-y-2">
                 <label className="text-sm font-medium">
                   Price Range: {formatPrice(priceRange[0])} - {formatPrice(priceRange[1])}
                 </label>
                 <Slider
-                  value={priceRange}
+                   value={priceRange}
                   onValueChange={setPriceRange}
                   max={1000}
                   min={0}
                   step={10}
-                  className="w-full"
+                   className="w-full"
                 />
               </div>
 
@@ -231,7 +240,7 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
             <div className="flex justify-between items-center pt-4">
               <Button variant="outline" onClick={resetFilters}>
                 Reset Filters
-              </Button>
+               </Button>
               <span className="text-sm text-muted-foreground">
                 {courses.length} course{courses.length !== 1 ? 's' : ''} found
               </span>
@@ -247,61 +256,48 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
           <p className="mt-2 text-sm text-muted-foreground">Updating results...</p>
         </div>
       ) : courses.length === 0 ? (
-        <div className="text-center py-12">
-          <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+        <div className="text-center py-16">
+          <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
           <h3 className="text-lg font-semibold">No courses found</h3>
-          <p className="text-muted-foreground">Try adjusting your search criteria</p>
+          <p className="text-sm text-muted-foreground mt-1">Try adjusting your filters or search term.</p>
+          <Button onClick={resetFilters} className="mt-4">
+            Reset Filters
+          </Button>
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {courses.map((course) => (
-            <Card key={course.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-              <div className="aspect-video relative overflow-hidden">
-                <img
-                  src={course.image_upload}
+            <Card key={course.id} className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
+              <div className="relative aspect-video">
+                <Image
+                  src={course.image}
                   alt={course.title}
-                  width={400}
-                  height={250}
-                  className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                  layout="fill"
+                  objectFit="cover"
                 />
               </div>
-
-              <CardHeader className="space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <CardTitle
-                    className="text-lg leading-tight hover:text-primary cursor-pointer transition-colors"
+              <CardContent className="p-4 space-y-2">
+                <CardTitle className="text-xl font-semibold">
+                  {course.title}
+                </CardTitle>
+                <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                  <Users className="h-4 w-4" />
+                  <span>{course.student_count} Students</span>
+                  <Clock className="h-4 w-4" />
+                  <span>{course.duration}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <Badge variant="secondary">{formatKES(course.price)}</Badge>
+                  <Button
+                    variant="link"
+                    size="sm"
                     onClick={() => onCourseSelect(course)}
+                    className="p-0 h-auto"
                   >
-                    {course.title}
-                  </CardTitle>
-                </div>
-                <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <Users className="h-4 w-4" />
-                    <span>{course.student_count || 0}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Clock className="h-4 w-4" />
-                    <span>{course.duration}</span>
-                  </div>
-                </div>
-              </CardHeader>
-
-              <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground line-clamp-2">
-                  {course.description}
-                </p>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">by {course.instructor_name}</span>
+                    View Details
+                  </Button>
                 </div>
               </CardContent>
-
-              <CardFooter className="flex items-center justify-between">
-                <span className="text-2xl font-bold">{formatKES(course.price)}</span>
-                <Button onClick={() => onEnroll(course.id)}>
-                  Enroll Now
-                </Button>
-              </CardFooter>
             </Card>
           ))}
         </div>

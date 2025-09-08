@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -12,11 +12,8 @@ import {
   BookOpen,
   Users,
   Award,
-  ExternalLink,
   Github,
   Linkedin,
-  MapPin,
-  Calendar,
   GraduationCap
 } from 'lucide-react'
 import { apiService } from '@/lib/api'
@@ -49,12 +46,11 @@ export default function InstructorsPage() {
 
   const fetchInstructors = async () => {
     try {
-      const response = await apiService.getAllInstructors()
+      const response = await apiService.get('/instructors/') // <-- use your API endpoint here
       if (response.error) throw new Error(response.error)
-      setInstructors(response.data || [])
+        setInstructors(response.data || [])
     } catch (error) {
-      toast.error('Failed to load instructors')
-      console.error('Error fetching instructors:', error)
+      console.error('Failed to fetch instructors:', error)
     } finally {
       setLoading(false)
     }

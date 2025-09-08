@@ -23,8 +23,12 @@ export default function AcceptInvitePage() {
         setValid(true)
         setEmail(data.email) // 👈 store invite email
         setStatus("Invite verified! Please complete registration.")
-      } catch (err: any) {
-        setStatus(err.message)
+      } catch (err: unknown) {
+        if (err instanceof Error) {
+            setStatus(err.message)
+        } else {
+            setStatus("An unknown error occurred.")
+        }
       }
     }
     verifyInvite()
@@ -47,8 +51,12 @@ export default function AcceptInvitePage() {
       if (!res.ok) throw new Error(data.error || "Something went wrong")
       alert("Account created successfully! You can now log in.")
       router.push("/login")
-    } catch (err: any) {
-      alert(err.message)
+    } catch (err: unknown) {
+        if (err instanceof Error) {
+            alert(err.message)
+        } else {
+            alert("An unknown error occurred.")
+        }
     }
   }
 

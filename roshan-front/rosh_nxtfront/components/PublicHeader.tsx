@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { apiService } from '@/lib/api'
-import { toast } from 'sonner'
 import { formatKES } from '@/lib/utils'
+import Image from "next/image"
 
 interface Course {
   id: string
@@ -59,13 +59,6 @@ export function PublicHeader({ onCourseSelect, onLoginClick }: PublicHeaderProps
     }
   }
 
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId)
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' })
-    }
-    setMobileMenuOpen(false)
-  }
 
   return (
     <>
@@ -73,7 +66,7 @@ export function PublicHeader({ onCourseSelect, onLoginClick }: PublicHeaderProps
         <div className="container mx-auto px-4">
           <div className="flex h-16 items-center justify-between">
             <Link href="/" className="flex items-center space-x-2 group">
-              <img src="/logo.jpg" alt="Roshan Logo" className="h-8 w-8 rounded" />
+              <Image src="/logo.jpg" alt="Roshan Logo" className="h-8 w-8 rounded" width={32} height={32}  />
               <span className="text-xl font-bold transition-colors group-hover:text-primary">
                 Roshan
               </span>

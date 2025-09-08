@@ -285,9 +285,3 @@ def instructor_dashboard(request):
         "completed_courses": completed_courses,
         "courses": course_list,
     })
-
-
-
-
-
-

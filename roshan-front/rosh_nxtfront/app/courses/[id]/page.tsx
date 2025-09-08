@@ -10,8 +10,22 @@ import { toast } from 'sonner'
 import axios from 'axios'
 
 interface CourseDetailPageProps {
-  params: Promise<{ id?: string }>
+  params: { id?: string } | Promise<{ id?: string }>
 }
+
+interface Course {
+  id: string
+  title: string
+  description: string
+  instructor_name: string
+  duration: string
+  image: string
+  start_date: string
+  end_date: string
+  price: number
+  // Add other fields as needed
+}
+
 
 export default function CourseDetailPage({ params }: CourseDetailPageProps) {
   const resolvedParams = use(params)
@@ -19,7 +33,8 @@ export default function CourseDetailPage({ params }: CourseDetailPageProps) {
 
   const { user } = useAuth()
   const router = useRouter()
-  const [course, setCourse] = useState<any>(null)
+  const [course, setCourse] = useState<Course | null>(null)
+
   const [loading, setLoading] = useState(true)
   const [enrollmentModalOpen, setEnrollmentModalOpen] = useState(false)
 
@@ -30,7 +45,7 @@ export default function CourseDetailPage({ params }: CourseDetailPageProps) {
       try {
         const response = await axios.get(`http://127.0.0.1:8000/api/courses/${courseId}/`)
         setCourse(response.data)
-      } catch (error) {
+      } catch {
         toast.error('Failed to load course details')
         router.push('/courses')
       } finally {
@@ -53,7 +68,7 @@ export default function CourseDetailPage({ params }: CourseDetailPageProps) {
     setEnrollmentModalOpen(true)
   }
 
-  const handleEnrollmentComplete = (periodId: string) => {
+  const handleEnrollmentComplete = () => {
     toast.success(`Successfully enrolled in ${course?.title}! Check your email for course details.`)
     setEnrollmentModalOpen(false)
     router.push('/dashboard')
@@ -73,7 +88,7 @@ export default function CourseDetailPage({ params }: CourseDetailPageProps) {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-red-500 mb-2">Course not found</h2>
-          <p className="text-muted-foreground mb-4">The course you're looking for doesn't exist.</p>
+          <p className="text-muted-foreground mb-4">The course youre looking for doesnt exist.</p>
           <button
             onClick={() => router.push('/courses')}
             className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90"

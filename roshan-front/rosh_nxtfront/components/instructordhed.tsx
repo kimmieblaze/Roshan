@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Button } from './ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Badge } from './ui/badge'
+import Image from "next/image"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenuTrigger
 } from './ui/dropdown-menu'
 import {
   Bell,
@@ -98,7 +99,7 @@ export function InstructorHeader({
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
           <Link href="/instructor/dashboard" className="flex items-center space-x-2 group">
-            <img src="/logo.jpg" alt="Roshan Logo" className="h-8 w-8 rounded" />
+            <Image src="/logo.jpg" alt="Roshan Logo" className="h-8 w-8 rounded" />
             <div className="flex flex-col">
               <span className="text-lg font-bold transition-colors group-hover:text-primary">
                 Roshan

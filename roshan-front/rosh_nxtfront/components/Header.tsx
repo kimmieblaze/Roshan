@@ -7,13 +7,14 @@ import { Badge } from './ui/badge'
 import { Search, Bell, BookOpen, Calendar, User, LogOut, Settings } from 'lucide-react'
 import { useAuth } from './providers/AuthProvider'
 import { useRouter } from 'next/navigation'
+import Image from "next/image"
 
 interface HeaderProps {
   currentView: string
   onViewChange: (view: string) => void
 }
 
-export function Header({ currentView, onViewChange }: HeaderProps) {
+export function Header({ currentView }: HeaderProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const { user, logout } = useAuth()
   const router = useRouter()
@@ -28,9 +29,11 @@ export function Header({ currentView, onViewChange }: HeaderProps) {
         <div className="flex items-center space-x-4">
           {/* Logo and Site Name */}
           <div className="flex items-center space-x-2 cursor-pointer" onClick={() => handleNavigation('/dashboard')}>
-            <img
+            <Image
               src="/logo.jpg"
               alt="Roshan Logo"
+              width={32}
+              height={32}
               className="h-8 w-8 rounded"
             />
             <h1 className="text-xl font-semibold">

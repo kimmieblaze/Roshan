@@ -1,20 +1,44 @@
 import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
+import { Card, CardContent } from './ui/card'
 import { Button } from './ui/button'
 import { Badge } from './ui/badge'
 import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog'
-import { Award, Download, Users, Search, Mail, Calendar, CheckCircle } from 'lucide-react'
+import { Award, Download, Users, Search, Mail } from 'lucide-react'
 import { apiService } from '@/lib/api'
 import { toast } from 'sonner'
 
+interface Certificate {
+    id: string;
+    course_title: string;
+    student_name: string;
+    issued_at: string;
+    certificate_text: string;
+    is_verified: boolean;
+}
+
+interface Student {
+    id: string;
+    name: string;
+    email: string;
+    enrolled_courses: number;
+    avg_progress: number;
+    date_joined: string;
+}
+
+interface Enrollment {
+    id: string;
+    student_name: string;
+    course_title: string;
+}
+
+
 // Certificate Management Component
 export function CertificateManagement() {
-  const [certificates, setCertificates] = useState([])
+  const [certificates, setCertificates] = useState<Certificate[]>([])
   const [loading, setLoading] = useState(true)
   const [showAwardModal, setShowAwardModal] = useState(false)
-  const [selectedEnrollment, setSelectedEnrollment] = useState(null)
 
   useEffect(() => {
     fetchCertificates()
@@ -22,7 +46,7 @@ export function CertificateManagement() {
 
   const fetchCertificates = async () => {
     try {
-      const response = await apiService.get('/certificates/')
+     const response = await apiService.get('/certificates/')
       if (!response.error) {
         setCertificates(response.data || [])
       }
@@ -44,7 +68,11 @@ export function CertificateManagement() {
       setShowAwardModal(false)
       fetchCertificates()
     } catch (error) {
-      toast.error('Failed to award certificate')
+      if (error instanceof Error) {
+        toast.error(error.message)
+      } else {
+        toast.error('Failed to award certificate')
+      }
     }
   }
 
@@ -78,12 +106,12 @@ export function CertificateManagement() {
 
       {certificates.length > 0 ? (
         <div className="grid gap-4">
-          {certificates.map((certificate: any) => (
+          {certificates.map((certificate) => (
             <Card key={certificate.id}>
               <CardContent className="p-6">
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
-                    <h4 className="font-semibold">{certificate.course_title}</h4>
+                     <h4 className="font-semibold">{certificate.course_title}</h4>
                     <p className="text-sm text-muted-foreground mb-2">
                       Awarded to: {certificate.student_name}
                     </p>
@@ -92,17 +120,17 @@ export function CertificateManagement() {
                     </p>
                     <p className="text-sm">{certificate.certificate_text}</p>
                   </div>
-                  <div className="flex items-center gap-2">
+                   <div className="flex items-center gap-2">
                     {certificate.is_verified && (
                       <Badge className="bg-green-100 text-green-800">Verified</Badge>
                     )}
                     <Button variant="outline" size="sm">
-                      <Download className="h-4 w-4 mr-2" />
+                       <Download className="h-4 w-4 mr-2" />
                       Download
                     </Button>
                   </div>
                 </div>
-              </CardContent>
+               </CardContent>
             </Card>
           ))}
         </div>
@@ -121,7 +149,7 @@ export function CertificateManagement() {
 
 // Student Management Component
 export function StudentManagement() {
-  const [students, setStudents] = useState([])
+  const [students, setStudents] = useState<Student[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -142,7 +170,7 @@ export function StudentManagement() {
     }
   }
 
-  const filteredStudents = students.filter((student: any) =>
+  const filteredStudents = students.filter((student) =>
     student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     student.email.toLowerCase().includes(searchTerm.toLowerCase())
   )
@@ -164,7 +192,7 @@ export function StudentManagement() {
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search students..."
-              value={searchTerm}
+               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-8"
             />
@@ -174,29 +202,29 @@ export function StudentManagement() {
 
       {filteredStudents.length > 0 ? (
         <div className="grid gap-4">
-          {filteredStudents.map((student: any) => (
+          {filteredStudents.map((student) => (
             <Card key={student.id}>
               <CardContent className="p-6">
                 <div className="flex justify-between items-start">
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold">
+                     <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold">
                       {student.name.charAt(0)}
                     </div>
                     <div className="flex-1">
-                      <h4 className="font-semibold">{student.name}</h4>
+                       <h4 className="font-semibold">{student.name}</h4>
                       <p className="text-sm text-muted-foreground mb-2">{student.email}</p>
                       <div className="flex items-center gap-4 text-sm">
                         <span>Enrolled: {student.enrolled_courses} courses</span>
-                        <span>•</span>
+                         <span>•</span>
                         <span>Progress: {student.avg_progress}%</span>
                         <span>•</span>
                         <span>Joined: {new Date(student.date_joined).toLocaleDateString()}</span>
-                      </div>
+                       </div>
                     </div>
                   </div>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm">
-                      <Mail className="h-4 w-4 mr-2" />
+                       <Mail className="h-4 w-4 mr-2" />
                       Contact
                     </Button>
                     <Button size="sm">
@@ -233,9 +261,9 @@ function AwardCertificateForm({ onSubmit }: AwardCertificateFormProps) {
     enrollment_id: '',
     certificate_text: ''
   })
-  const [enrollments, setEnrollments] = useState([])
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([])
 
-  useEffect(() => {
+   useEffect(() => {
     fetchCompletedEnrollments()
   }, [])
 
@@ -252,7 +280,7 @@ function AwardCertificateForm({ onSubmit }: AwardCertificateFormProps) {
 
   const handleSubmit = () => {
     if (formData.enrollment_id && formData.certificate_text) {
-      onSubmit(formData.enrollment_id, formData.certificate_text)
+     onSubmit(formData.enrollment_id, formData.certificate_text)
     }
   }
 
@@ -266,7 +294,7 @@ function AwardCertificateForm({ onSubmit }: AwardCertificateFormProps) {
           className="w-full mt-1 p-2 border rounded-md"
         >
           <option value="">Select student...</option>
-          {enrollments.map((enrollment: any) => (
+           {enrollments.map((enrollment) => (
             <option key={enrollment.id} value={enrollment.id}>
               {enrollment.student_name} - {enrollment.course_title}
             </option>
@@ -276,7 +304,7 @@ function AwardCertificateForm({ onSubmit }: AwardCertificateFormProps) {
 
       <div>
         <label className="text-sm font-medium">Certificate Text</label>
-        <Textarea
+         <Textarea
           value={formData.certificate_text}
           onChange={(e) => setFormData({...formData, certificate_text: e.target.value})}
           placeholder="This certifies that [Student Name] has successfully completed..."
@@ -287,7 +315,7 @@ function AwardCertificateForm({ onSubmit }: AwardCertificateFormProps) {
 
       <Button onClick={handleSubmit} className="w-full">
         <Award className="h-4 w-4 mr-2" />
-        Award Certificate
+         Award Certificate
       </Button>
     </div>
   )

@@ -12,21 +12,15 @@ import {
   Users,
   Award,
   Target,
-  BookOpen,
-  TrendingUp,
-  Globe,
   Heart,
   Lightbulb,
   Handshake,
-  Shield,
-  Star,
   ChevronRight,
-  Play,
-  CheckCircle,
   MapPin,
   Phone,
   Mail
 } from 'lucide-react'
+import Image from 'next/image'
 
 export default function AboutUsPage() {
   const { user } = useAuth()
@@ -44,7 +38,7 @@ export default function AboutUsPage() {
     { icon: Users, label: 'Students Trained', value: '10,000+' },
     { icon: GraduationCap, label: 'Courses Completed', value: '25,000+' },
     { icon: Award, label: 'Industry Certifications', value: '500+' },
-    { icon: Globe, label: 'Countries Reached', value: '15+' }
+    { icon: Target, label: 'Countries Reached', value: '15+' }
   ]
 
   const values = [
@@ -91,7 +85,7 @@ export default function AboutUsPage() {
         <div className="relative container mx-auto px-4 text-center space-y-8 max-w-4xl">
           <Badge variant="secondary" className="mb-4">About Roshan</Badge>
           <h1 className="text-4xl md:text-6xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            Empowering Africa's Tech Leaders
+            Empowering Africa&apos;s Tech Leaders
           </h1>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
             Since 2018, Roshan has been transforming careers through practical,
@@ -103,7 +97,22 @@ export default function AboutUsPage() {
         </div>
       </section>
 
-
+      {/* Stats Section */}
+      <section className="py-20 bg-muted/30">
+        <div className="container mx-auto px-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+            {stats.map((stat, index) => (
+              <div key={index} className="text-center">
+                <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+                  <stat.icon className="h-6 w-6 text-primary" />
+                </div>
+                <div className="text-2xl font-bold">{stat.value}</div>
+                <div className="text-sm text-muted-foreground">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Mission & Vision */}
       <section className="py-20">
@@ -130,18 +139,14 @@ export default function AboutUsPage() {
             </div>
 
             <div className="relative">
-              <div className="aspect-square rounded-2xl overflow-hidden bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center">
-                <div className="text-center space-y-4">
-                  <Star className="h-16 w-16 text-primary mx-auto" />
-                <div className="aspect-square rounded-2xl overflow-hidden">
-                <img
+              <div className="aspect-square rounded-2xl overflow-hidden">
+                <Image
                   src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=600&h=600&fit=crop"
                   alt="Students collaborating"
+                  width={600}
+                  height={600}
                   className="w-full h-full object-cover"
                 />
-              </div>
-                  <div className="text-muted-foreground">Student Rating</div>
-                </div>
               </div>
             </div>
           </div>

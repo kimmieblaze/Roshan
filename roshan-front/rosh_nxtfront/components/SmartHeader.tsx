@@ -4,13 +4,19 @@ import { InstructorHeader } from './instructordhed'
 import { PublicHeader } from './PublicHeader'
 import { useRouter } from 'next/navigation'
 
+interface Course {
+  id: string
+  title: string
+}
+
 interface SmartHeaderProps {
   currentView?: string
   onViewChange?: (view: string) => void
-  onCourseSelect?: (course: any) => void
+  onCourseSelect?: (course: Course) => void
   unreadMessages?: number
   pendingApprovals?: number
 }
+
 
 export function SmartHeader({
   currentView = '',

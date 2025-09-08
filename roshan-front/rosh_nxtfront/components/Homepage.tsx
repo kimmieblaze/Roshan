@@ -4,8 +4,9 @@ import { Button } from './ui/button'
 import { Badge } from './ui/badge'
 import { Input } from './ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
-import { Clock, Users, DollarSign, Calendar, BookOpen, Award, Target, ArrowRight } from 'lucide-react'
+import { Clock, Users, Calendar, BookOpen, Award, Target, ArrowRight } from 'lucide-react'
 import { formatKES } from '@/lib/utils'
+import Image from "next/image"
 
 interface Course {
   id: string
@@ -67,12 +68,19 @@ export function Homepage({
     })
     .slice(0, showAllCourses ? undefined : 6)
 
-  const stats = [
+  interface Stat {
+    label: string
+    value: string | number
+    icon: React.ComponentType<{ className?: string }>
+  }
+
+  const stats: Stat[] = [
     { label: 'Active Students', value: `${totalStudents}`, icon: Users },
     { label: 'Expert Instructors', value: `${instructorCount}`, icon: Award },
     { label: 'Totally Affordable', value: '100%', icon: Target },
     { label: 'Available Courses', value: `${courses.length}`, icon: BookOpen }
   ]
+
 
   const features = [
     {
@@ -108,7 +116,7 @@ export function Homepage({
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             Master in-demand skills with expert-led courses, hands-on projects, and personalized career support.
-            Join thousands of learners who've already transformed their careers.
+            Join thousands of learners whove already transformed their careers.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button
@@ -124,7 +132,7 @@ export function Homepage({
             </Button>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 mt-16">
-            {stats.map((stat: any, index: number) => (
+            {stats.map((stat: Stat, index: number) => (
               <div key={index} className="text-center">
                 <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-4">
                   <stat.icon className="h-6 w-6 text-primary" />
@@ -143,7 +151,7 @@ export function Homepage({
         <div className="container mx-auto px-4 text-center max-w-2xl mb-16">
           <h2 className="text-3xl font-bold mb-4">Why Choose Roshan?</h2>
           <p className="text-muted-foreground">
-            We're committed to providing the best learning experience with industry-relevant curriculum and expert support.
+            We are committed to providing the best learning experience with industry-relevant curriculum and expert support.
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 container mx-auto px-4">
@@ -198,7 +206,7 @@ export function Homepage({
             {filteredCourses.map(course => (
               <Card key={course.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                 <div className="aspect-video relative overflow-hidden">
-                  <img
+                  <Image
                     src={course.image_upload}
                     alt={course.title}
                     width={400}

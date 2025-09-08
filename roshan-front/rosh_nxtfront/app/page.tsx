@@ -8,6 +8,11 @@ import { PublicHeader } from '@/components/PublicHeader'
 import { Header } from '@/components/Header'
 import axios from 'axios'
 
+interface Course {
+  id: string;
+  // Add other properties from your Course type here
+}
+
 export default function Page() {
   const { user, isLoading } = useAuth()
   const router = useRouter()
@@ -30,7 +35,7 @@ export default function Page() {
     router.push('/login')
   }
 
-  const handleCourseSelect = (course: any) => {
+  const handleCourseSelect = (course: Course) => {
     router.push(`/courses/${course.id}`)
   }
 

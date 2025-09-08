@@ -1,4 +1,3 @@
-// roshan-front/.../components/providers/AuthProvider.tsx
 'use client'
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
@@ -52,7 +51,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   useEffect(() => {
     checkAuthStatus()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const checkAuthStatus = async () => {
@@ -64,7 +62,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       } else {
         setUser(null)
       }
-    } catch (error) {
+    } catch {
       apiService.clearToken()
       setUser(null)
     } finally {
@@ -148,7 +146,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const logout = async () => {
     try {
       await apiService.logout()
-    } catch (e) {
+    } catch {
       // ignore
     } finally {
       setUser(null)

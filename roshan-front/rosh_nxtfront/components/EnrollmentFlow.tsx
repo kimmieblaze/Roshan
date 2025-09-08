@@ -6,7 +6,7 @@ import { Badge } from './ui/badge'
 import { RadioGroup, RadioGroupItem } from './ui/radio-group'
 import { Label } from './ui/label'
 import { Separator } from './ui/separator'
-import { CheckCircle, Calendar, Clock, DollarSign, Users, X } from 'lucide-react'
+import { CheckCircle, Calendar, Clock, Users, X } from 'lucide-react'
 import { apiService } from '@/lib/api'
 import { toast } from 'sonner'
 
@@ -47,7 +47,6 @@ export function EnrollmentFlow({ course, onComplete, onCancel }: EnrollmentFlowP
   const [selectedPeriod, setSelectedPeriod] = useState<string>('')
   const [isEnrolling, setIsEnrolling] = useState(false)
   const [periods, setPeriods] = useState<Period[]>([])
-  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     if (course.periods) {
@@ -311,7 +310,7 @@ export function EnrollmentFlow({ course, onComplete, onCancel }: EnrollmentFlowP
             <div className="space-y-2">
               <h3 className="text-2xl font-semibold">Enrollment Successful!</h3>
               <p className="text-muted-foreground max-w-md mx-auto">
-                Welcome to {course.title}! You'll receive a confirmation email with course details and access instructions.
+                Welcome to {course.title}! You will receive a confirmation email with course details and access instructions.
               </p>
             </div>
 

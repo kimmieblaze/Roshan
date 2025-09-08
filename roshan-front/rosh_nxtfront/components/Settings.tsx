@@ -10,22 +10,14 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Badge } from './ui/badge'
 import { Separator } from './ui/separator'
 import {
-  User,
-  Mail,
-  Phone,
-  MapPin,
   Github,
   Linkedin,
-  Bell,
   Shield,
   Eye,
   EyeOff,
   Camera,
   Save,
-  AlertTriangle,
-  Check,
-  Upload,
-  X
+  AlertTriangle
 } from 'lucide-react'
 import { useAuth } from './providers/AuthProvider'
 import { apiService } from '@/lib/api'
@@ -47,7 +39,6 @@ interface SecuritySettings {
 
 export function Settings() {
   const { user } = useAuth()
-  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [activeTab, setActiveTab] = useState('profile')
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
@@ -159,7 +150,7 @@ export function Settings() {
     try {
       await apiService.post('/auth/update-notifications/', updatedNotifications)
       toast.success('Notification preferences updated')
-    } catch (error) {
+    } catch {
       toast.error('Failed to update notification preferences')
     }
   }
@@ -241,7 +232,7 @@ export function Settings() {
         await apiService.delete('/auth/delete-account/')
         toast.success('Account deleted successfully')
         // Redirect to home page or logout
-      } catch (error) {
+      } catch {
         toast.error('Failed to delete account')
       }
     }

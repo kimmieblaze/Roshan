@@ -1,14 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
+import { Card, CardContent } from './ui/card'
 import { Button } from './ui/button'
 import { Badge } from './ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Progress } from './ui/progress'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
 import {
-  User,
   Mail,
   Phone,
   Calendar,
@@ -17,11 +16,9 @@ import {
   Clock,
   TrendingUp,
   Download,
-  Edit,
   Settings,
   Github,
   Linkedin,
-  MapPin,
   GraduationCap
 } from 'lucide-react'
 import { useAuth } from './providers/AuthProvider'
@@ -156,7 +153,7 @@ export function StudentProfile() {
       document.body.removeChild(a)
 
       toast.success('Certificate downloaded successfully')
-    } catch (error) {
+    } catch {
       toast.error('Failed to download certificate')
     }
   }

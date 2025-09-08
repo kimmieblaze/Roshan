@@ -5,11 +5,16 @@ import { CourseCatalog } from '@/components/CourseCatalog'
 import { SmartHeader } from '@/components/SmartHeader'
 import { useRouter } from 'next/navigation'
 
+interface Course {
+  id: string;
+  // Add other properties from your Course type here
+}
+
 export default function CoursesPage() {
   const { user } = useAuth()
   const router = useRouter()
 
-  const handleCourseSelect = (course: any) => {
+  const handleCourseSelect = (course: Course) => {
     router.push(`/courses/${course.id}`)
   }
 
@@ -24,9 +29,9 @@ export default function CoursesPage() {
   return (
     <div className="min-h-screen bg-background">
       <SmartHeader currentView="courses" onViewChange={() => {}} />
-      
+
       <main className="container mx-auto px-4 py-8">
-        <CourseCatalog 
+        <CourseCatalog
           onCourseSelect={handleCourseSelect}
           onEnroll={handleEnrollClick}
         />

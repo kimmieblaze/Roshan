@@ -5,13 +5,12 @@ import { Badge } from './ui/badge'
 import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Progress } from './ui/progress'
 import {
   Search,
-  Filter,
   Download,
   Mail,
   MessageSquare,
@@ -20,22 +19,14 @@ import {
   Award,
   Users,
   TrendingUp,
-  MoreHorizontal,
   Eye,
   Send,
-  CheckCircle,
-  XCircle,
   Clock,
   GraduationCap,
   Phone,
-  MapPin,
-  User,
-  Edit,
-  Trash2
 } from 'lucide-react'
 import { apiService } from '@/lib/api'
 import { toast } from 'sonner'
-import { useAuth } from './providers/AuthProvider'
 
 interface Student {
   id: string
@@ -76,8 +67,14 @@ interface StudentStats {
   new_enrollments_this_month: number
 }
 
+
+interface Course {
+  id: string
+  title: string
+}
+
+
 export function StudentManagement() {
-  const { user } = useAuth()
   const [students, setStudents] = useState<Student[]>([])
   const [stats, setStats] = useState<StudentStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -89,7 +86,8 @@ export function StudentManagement() {
   const [showMessageModal, setShowMessageModal] = useState(false)
   const [showDetailsModal, setShowDetailsModal] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
-  const [courses, setCourses] = useState([])
+  const [courses, setCourses] = useState<Course[]>([])
+
 
   useEffect(() => {
     Promise.all([
@@ -136,7 +134,13 @@ export function StudentManagement() {
     }
   }
 
-  const handleSendMessage = async (messageData: any) => {
+interface MessageData {
+  subject: string
+  message: string
+  priority: 'low' | 'normal' | 'high' | 'urgent'
+}
+
+    const handleSendMessage = async (messageData: MessageData) => {
     try {
       const response = await apiService.post('/instructor/send-student-message/', {
         student_id: selectedStudent?.id,
@@ -146,24 +150,8 @@ export function StudentManagement() {
 
       toast.success('Message sent successfully!')
       setShowMessageModal(false)
-    } catch (error) {
+    } catch {
       toast.error('Failed to send message')
-    }
-  }
-
-  const handleStatusChange = async (studentId: string, newStatus: string) => {
-    try {
-      const response = await apiService.put(`/instructor/students/${studentId}/status/`, {
-        status: newStatus
-      })
-      if (response.error) throw new Error(response.error)
-
-      setStudents(prev => prev.map(student =>
-        student.id === studentId ? { ...student, status: newStatus as any } : student
-      ))
-      toast.success('Student status updated')
-    } catch (error) {
-      toast.error('Failed to update student status')
     }
   }
 
@@ -184,7 +172,7 @@ export function StudentManagement() {
       document.body.removeChild(a)
 
       toast.success('Student data exported successfully')
-    } catch (error) {
+    } catch {
       toast.error('Failed to export student data')
     }
   }
@@ -247,7 +235,7 @@ export function StudentManagement() {
         <div>
           <h2 className="text-2xl font-bold">Student Management</h2>
           <p className="text-muted-foreground">
-            Manage and monitor your students' progress
+            Manage and monitor your students progress
           </p>
         </div>
         <div className="flex gap-2">
@@ -345,11 +333,12 @@ export function StudentManagement() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Courses</SelectItem>
-                {courses.map((course: any) => (
+                {courses.map((course) => (
                   <SelectItem key={course.id} value={course.id}>
-                    {course.title}
+                  {course.title}
                   </SelectItem>
                 ))}
+
               </SelectContent>
             </Select>
 
@@ -623,15 +612,17 @@ export function StudentManagement() {
 
 // Message Form Component
 interface MessageFormProps {
-  onSubmit: (data: any) => void
+  onSubmit: (data: MessageData) => void
 }
 
+
 function MessageForm({ onSubmit }: MessageFormProps) {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<MessageData>({
     subject: '',
     message: '',
     priority: 'normal'
   })
+
 
   const handleSubmit = () => {
     if (formData.subject && formData.message) {
