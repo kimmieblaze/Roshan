@@ -2,15 +2,25 @@
 
 import { useAuth } from '@/components/providers/AuthProvider'
 import { AuthForm } from '@/components/AuthForm'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { Suspense, useEffect } from 'react'
 
+// Main page renders a client component wrapped in Suspense
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <LoginFormWrapper />
+    </Suspense>
+  )
+}
+
+// Component that uses useSearchParams safely
+function LoginFormWrapper() {
   const { user, login, register, isLoading } = useAuth()
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect')
+  const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
+  const redirect = searchParams?.get('redirect')
 
   useEffect(() => {
     if (user && !isLoading) {
@@ -27,19 +37,12 @@ export default function LoginPage() {
   }
 
   if (user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    )
+    return <Loading />
   }
 
   return (
     <div className="min-h-screen">
-      <AuthForm
-        onLogin={handleLogin}
-        onRegister={handleRegister}
-      />
+      <AuthForm onLogin={handleLogin} onRegister={handleRegister} />
       <div className="fixed top-4 left-4">
         <Link
           href="/"
@@ -48,6 +51,15 @@ export default function LoginPage() {
           ← Back to Homepage
         </Link>
       </div>
+    </div>
+  )
+}
+
+// Simple loading spinner
+function Loading() {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
     </div>
   )
 }
