@@ -36,12 +36,12 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen">
-      <AuthForm 
-        onLogin={handleLogin} 
+      <AuthForm
+        onLogin={handleLogin}
         onRegister={handleRegister}
       />
       <div className="fixed top-4 left-4">
-        <Link 
+        <Link
           href="/"
           className="text-sm text-muted-foreground hover:text-foreground transition-colors"
         >

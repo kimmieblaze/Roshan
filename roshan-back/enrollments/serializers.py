@@ -1,5 +1,7 @@
 from rest_framework import serializers
-from .models import Enrollment, Achievement, Certificate
+from .models import Enrollment, Achievement, InstructorCertificate
+from courses.models import Period
+from courses.serializers import PeriodSerializer, CourseListSerializer
 
 
 class CourseBasicSerializer(serializers.Serializer):
@@ -15,24 +17,19 @@ class CourseBasicSerializer(serializers.Serializer):
     level = serializers.CharField()
 
 
-class PeriodBasicSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
-    name = serializers.CharField()
-    start_time = serializers.TimeField()
-    end_time = serializers.TimeField()
-    days_of_week = serializers.CharField()
-    max_students = serializers.IntegerField()
-    enrolled_count = serializers.IntegerField()
-
 
 class EnrollmentSerializer(serializers.ModelSerializer):
-    course = CourseBasicSerializer(read_only=True)
-    period = PeriodBasicSerializer(read_only=True)
+    period = PeriodSerializer(read_only=True)   # single Period, not many
+    course = serializers.SerializerMethodField()  # derive from period.course
 
     class Meta:
         model = Enrollment
-        fields = ['id', 'status', 'enrolled_at', 'progress', 'course', 'period']
+        fields = ["id", "student", "status", "date_enrolled", "period", "course"]
 
+    def get_course(self, obj):
+        if obj.period and obj.period.course:
+            return CourseBasicSerializer(obj.period.course).data
+        return None
 
 class AchievementSerializer(serializers.ModelSerializer):
     class Meta:
@@ -40,7 +37,7 @@ class AchievementSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class CertificateSerializer(serializers.ModelSerializer):
+class InstructorCertificateSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Certificate
+        model = InstructorCertificate
         fields = '__all__'

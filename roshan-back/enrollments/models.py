@@ -1,77 +1,86 @@
 from django.db import models
-from django.contrib.auth import get_user_model
+from django.contrib.auth.models import User
+from django.core.validators import MinValueValidator, MaxValueValidator
+from django.utils import timezone
+from django.conf import settings
+from datetime import datetime
+import uuid
 
-User = get_user_model()
+class Achievement(models.Model):
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="achievements")
+    course = models.ForeignKey("courses.Course", on_delete=models.CASCADE, related_name="achievements", null=True)
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    awarded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-awarded_at"]
+
+    def __str__(self):
+        return f"{self.title} - {self.student}"
 
 
 class Enrollment(models.Model):
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('enrolled', 'Enrolled'),
-        ('completed', 'Completed'),
-        ('cancelled', 'Cancelled'),
+        ("active", "Active"),
+        ("completed", "Completed"),
+        ("dropped", "Dropped"),
     ]
 
     student = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name='enrollments'
-    )
-    course = models.ForeignKey(
-        'courses.Course', on_delete=models.CASCADE, related_name='enrollments'
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="enrollments"
     )
     period = models.ForeignKey(
-        'courses.Period', on_delete=models.CASCADE, related_name='enrollments'
+        "courses.Period",
+        on_delete=models.CASCADE,
+        related_name="enrollments"
     )
-    status = models.CharField(
-        max_length=20, choices=STATUS_CHOICES, default='enrolled'
-    )
-    enrolled_at = models.DateTimeField(auto_now_add=True)
+    date_enrolled = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
     progress = models.PositiveIntegerField(
-        default=0, help_text="Progress percentage (0-100)"
+        default=0,
+        help_text="Progress percentage (0–100)"
     )
 
     class Meta:
-        unique_together = ['student', 'course']
-        ordering = ['-enrolled_at']
+        unique_together = ("student", "period")
+        ordering = ["-date_enrolled"]
 
     def __str__(self):
-        return f"{self.student.get_full_name()} - {self.course.title}"
+        return f"{self.student} enrolled in {self.period} ({self.progress}%)"
 
+class Category(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    description = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
-class Achievement(models.Model):
-    ACHIEVEMENT_TYPES = [
-        ('completion', 'Course Completion'),
-        ('excellence', 'Excellence Award'),
-        ('participation', 'Active Participation'),
-        ('milestone', 'Milestone Achievement'),
-    ]
-
-    student = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name='achievements'
-    )
-    enrollment = models.ForeignKey(
-        Enrollment, on_delete=models.CASCADE, related_name='achievements'
-    )
-    type = models.CharField(max_length=20, choices=ACHIEVEMENT_TYPES)
-    title = models.CharField(max_length=200)
-    description = models.TextField()
-    earned_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        verbose_name_plural = "Categories"
+        ordering = ['name']
 
     def __str__(self):
-        return f"{self.student.get_full_name()} - {self.title}"
+        return self.name
 
 
-class Certificate(models.Model):
-    enrollment = models.OneToOneField(
-        Enrollment, on_delete=models.CASCADE, related_name='certificate'
-    )
-    certificate_id = models.CharField(max_length=100, unique=True)
+
+class InstructorCertificate(models.Model):
+    """Certificates awarded by instructors to students"""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='instructor_certificates')
+    instructor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='awarded_certificates')
+    course = models.ForeignKey("courses.Course", on_delete=models.CASCADE)
+    enrollment = models.OneToOneField('enrollments.Enrollment', on_delete=models.CASCADE)
+    certificate_text = models.TextField(help_text="Custom certificate text")
     issued_at = models.DateTimeField(auto_now_add=True)
+    is_verified = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = ['student', 'course', 'instructor']
 
     def __str__(self):
-        return f"Certificate {self.certificate_id} - {self.enrollment.course.title}"
+        return f"Certificate for {self.student.full_name} - {self.course.title}"
 
-    def save(self, *args, **kwargs):
-        if not self.certificate_id:
-            import uuid
-            self.certificate_id = str(uuid.uuid4())[:8].upper()
-        super().save(*args, **kwargs)
+
+

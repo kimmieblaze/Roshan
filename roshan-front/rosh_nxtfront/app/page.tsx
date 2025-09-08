@@ -16,7 +16,7 @@ export default function Page() {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const res = await axios.get('http://127.0.0.1:8000/api/courses/')
+        const res = await axios.get('http://localhost:8000/api/courses/')
         setCourses(res.data)
       } catch (error) {
         console.error('Failed to fetch courses:', error)

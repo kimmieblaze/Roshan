@@ -1,10 +1,9 @@
-from django.shortcuts import render
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from .models import Enrollment, Achievement, Certificate
-from .serializers import EnrollmentSerializer, AchievementSerializer, CertificateSerializer
+from .models import Enrollment, Achievement, InstructorCertificate
+from .serializers import EnrollmentSerializer, AchievementSerializer, InstructorCertificateSerializer
 
 
 class EnrollmentViewSet(viewsets.ModelViewSet):
@@ -12,40 +11,46 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Enrollment.objects.filter(student=self.request.user).select_related('course', 'period')
+        # enrollment → period → course (we need both for schedule)
+        return (
+            Enrollment.objects.filter(student=self.request.user)
+            .select_related('period', 'period__course')
+        )
 
     @action(detail=False, methods=['get'])
     def schedule(self, request):
         """Get enrollment schedule with expanded course and period data"""
-        enrollments = self.get_queryset().filter(status__in=['enrolled', 'completed'])
+        enrollments = self.get_queryset().filter(status__in=['active', 'completed'])
 
         schedule_data = []
         for enrollment in enrollments:
+            course = enrollment.period.course
+            period = enrollment.period
+
             schedule_data.append({
                 'id': enrollment.id,
                 'status': enrollment.status,
-                'enrolled_at': enrollment.enrolled_at,
-                'progress': enrollment.progress,
+                'date_enrolled': enrollment.date_enrolled,
                 'course': {
-                    'id': enrollment.course.id,
-                    'title': enrollment.course.title,
-                    'description': enrollment.course.description,
-                    'instructor_name': enrollment.course.instructor_name,
-                    'duration': enrollment.course.duration,
-                    'image': enrollment.course.image,
-                    'start_date': enrollment.course.start_date,
-                    'end_date': enrollment.course.end_date,
-                    'price': enrollment.course.price,
-                    'level': enrollment.course.level,
+                    'id': course.id,
+                    'title': course.title,
+                    'description': course.description,
+                    'duration': getattr(course, "duration", None),
+                    'image': getattr(course, "image", None),
+                    'price': getattr(course, "price", None),
+                    'level': getattr(course, "level", None),
+                    'instructor': {
+                        "id": course.instructor.id if course.instructor else None,
+                        "name": f"{course.instructor.first_name} {course.instructor.last_name}"
+                        if course.instructor else None,
+                    },
                 },
                 'period': {
-                    'id': enrollment.period.id,
-                    'name': enrollment.period.name,
-                    'start_time': enrollment.period.start_time,
-                    'end_time': enrollment.period.end_time,
-                    'days_of_week': enrollment.period.days_of_week,
-                    'max_students': enrollment.period.max_students,
-                    'enrolled_count': enrollment.period.enrolled_count,
+                    'id': period.id,
+                    'title': period.title,
+                    'venue': period.venue,
+                    'start_date': period.start_date,
+                    'end_date': period.end_date,
                 }
             })
 
@@ -60,9 +65,9 @@ class AchievementViewSet(viewsets.ModelViewSet):
         return Achievement.objects.filter(student=self.request.user)
 
 
-class CertificateViewSet(viewsets.ModelViewSet):
-    serializer_class = CertificateSerializer
+class InstructorCertificateViewSet(viewsets.ModelViewSet):
+    serializer_class = InstructorCertificateSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Certificate.objects.filter(enrollment__student=self.request.user)
+        return InstructorCertificate.objects.filter(enrollment__student=self.request.user)

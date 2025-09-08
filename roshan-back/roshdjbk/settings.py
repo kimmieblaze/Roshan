@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'enrollments',
     'monitoring',
     'rest_framework.authtoken',
+    'multiselectfield',
 ]
 
 MIDDLEWARE = [
@@ -88,9 +89,14 @@ WSGI_APPLICATION = 'roshdjbk.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
-    'default': dj_database_url.config(
-        default=config('DATABASE_URL', default='sqlite:///db.sqlite3')
-    )
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'roshandb',
+        'USER': 'roshandbuser',
+        'PASSWORD': 'ViRxPrNzMr19@20#sexy',
+        'HOST': 'localhost',
+        'PORT': '5432',
+    }
 }
 
 
@@ -182,3 +188,16 @@ CORS_ALLOW_CREDENTIALS = True
 
 # Custom user model
 AUTH_USER_MODEL = 'accounts.User'
+
+# settings.py
+
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = "kimmieblaze28@gmail.com"
+EMAIL_HOST_PASSWORD = "tpws dypw lfpc ofyq"  # use Gmail App Password, not your main password
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+
+# Where Next.js app is hosted
+FRONTEND_URL = "http://localhost:3000"

@@ -3,23 +3,8 @@ from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils import timezone
 from django.conf import settings
-from enrollments.models import Enrollment
 from datetime import datetime
-
-
-
-class Category(models.Model):
-    name = models.CharField(max_length=100, unique=True)
-    description = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        verbose_name_plural = "Categories"
-        ordering = ['name']
-
-    def __str__(self):
-        return self.name
-
+import uuid
 
 class Course(models.Model):
     LEVEL_CHOICES = [
@@ -30,26 +15,25 @@ class Course(models.Model):
 
     title = models.CharField(max_length=200)
     description = models.TextField()
-    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='courses')
-    instructor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='taught_courses')
+    duration = models.CharField(max_length=50, blank=True, null=True)
     level = models.CharField(max_length=20, choices=LEVEL_CHOICES)
     price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(0)])
     prerequisites = models.TextField(blank=True, help_text="Comma-separated list of prerequisites")
     image_upload = models.ImageField(upload_to='course_images/', blank=True, null=True, verbose_name="Upload Image")
     image = models.URLField(blank=True, default="https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=400&h=250&fit=crop")
-    start_date = models.DateField()
-    end_date = models.DateField()
-    schedule = models.CharField(max_length=200)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    duration = models.IntegerField(blank=True, null=True)  # Add this to store in DB
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='created_courses', blank=True, null=True)
 
-    def save(self, *args, **kwargs):
-        if self.start_date and self.end_date:
-            days = abs((self.end_date - self.start_date).days)
-            self.duration = days // 7
-        super().save(*args, **kwargs)
+    def user_can_modify(self, user):
+        """Check if user can modify this course"""
+        return (
+            user.is_staff or
+            user == self.instructor or
+            user == self.created_by or
+            (user.can_instruct and self.instructor == user)
+        )
 
     class Meta:
         ordering = ['-created_at']
@@ -57,13 +41,12 @@ class Course(models.Model):
     def __str__(self):
         return self.title
 
-    # Keep these as properties (not annotated in queries)
     @property
     def image_src(self):
         """Return uploaded image URL if exists, otherwise return external URL."""
         if self.image_upload:
             return self.image_upload.url
-        return self.image_url
+        return self.image
 
     @property
     def prerequisites_list(self):
@@ -71,15 +54,8 @@ class Course(models.Model):
             return [p.strip() for p in self.prerequisites.split(',') if p.strip()]
         return []
 
-    @property
-    def instructor_name(self):
-        return f"{self.instructor.first_name} {self.instructor.last_name}".strip() or self.instructor.username
 
-    @property
-    def category_name(self):
-        return self.category.name
 
-    # Helper methods for when we need to compute these without annotations
     def get_student_count(self):
         return self.enrollments.count()
 
@@ -91,15 +67,31 @@ class Course(models.Model):
 
 
 class Period(models.Model):
+    DAY_CHOICES = [
+        ('Mon', 'Monday'),
+        ('Tue', 'Tuesday'),
+        ('Wed', 'Wednesday'),
+        ('Thu', 'Thursday'),
+        ('Fri', 'Friday'),
+        ('Sat', 'Saturday'),
+        ('Sun', 'Sunday'),
+    ]
+
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='periods')
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=100, help_text="e.g., Morning Batch, Evening Session")
+    instructor = models.ForeignKey( settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name='taught_courses', blank=True, null=True)
     start_time = models.TimeField()
     end_time = models.TimeField()
-    days_of_week = models.CharField(max_length=50)
+    days_of_week = models.CharField(max_length=50, help_text="e.g., Mon,Wed,Fri")
     max_students = models.PositiveIntegerField(default=30)
+    venue_name = models.CharField(max_length=200, blank=True, help_text="e.g., Main Campus, Lab A")
+    venue_address = models.TextField(blank=True)
+    venue_coordinates = models.CharField(max_length=50, blank=True, help_text="lat,lng format")
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         unique_together = ['course', 'name']
+        ordering = ['start_time']
 
     def __str__(self):
         return f"{self.course.title} - {self.name}"
@@ -109,8 +101,19 @@ class Period(models.Model):
         return self.enrollments.count()
 
     @property
+    def instructor_name(self):
+        return f"{self.instructor.first_name} {self.instructor.last_name}".strip() or self.instructor.username
+
+    @property
     def is_full(self):
         return self.enrolled_count >= self.max_students
+
+    @property
+    def formatted_days(self):
+        """Return formatted days for display"""
+        day_map = dict(self.DAY_CHOICES)
+        days = [day.strip() for day in self.days_of_week.split(',')]
+        return ', '.join([day_map.get(day, day) for day in days if day])
 
 
 class Review(models.Model):

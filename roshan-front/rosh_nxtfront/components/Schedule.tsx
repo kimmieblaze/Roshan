@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import { Button } from './ui/button'
 import { Badge } from './ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
-import { ChevronLeft, ChevronRight, Clock, User, BookOpen, Calendar as CalendarIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clock, User, BookOpen, Calendar as CalendarIcon, MapPin, Bell } from 'lucide-react'
 import { apiService } from '@/lib/api'
 import { toast } from 'sonner'
 
@@ -19,6 +19,20 @@ interface ScheduleEvent {
   course_end_date: string
   status: 'enrolled' | 'completed' | 'cancelled'
   course_id: string
+  venue_name?: string
+  venue_address?: string
+  venue_coordinates?: string
+}
+
+interface InstructorMessage {
+  id: string
+  instructor_name: string
+  course_title: string
+  period_name?: string
+  title: string
+  message: string
+  is_urgent: boolean
+  created_at: string
 }
 
 interface ScheduleProps {
@@ -29,11 +43,13 @@ interface ScheduleProps {
 export function Schedule({ onCourseClick, onEnroll }: ScheduleProps) {
   const [currentDate, setCurrentDate] = useState(new Date())
   const [enrollments, setEnrollments] = useState<ScheduleEvent[]>([])
+  const [messages, setMessages] = useState<InstructorMessage[]>([])
   const [loading, setLoading] = useState(true)
   const [viewMode, setViewMode] = useState<'week' | 'month'>('week')
+  const [showMessages, setShowMessages] = useState(false)
 
   useEffect(() => {
-    fetchScheduleData()
+    Promise.all([fetchScheduleData(), fetchMessages()])
   }, [])
 
   const fetchScheduleData = async () => {
@@ -45,7 +61,6 @@ export function Schedule({ onCourseClick, onEnroll }: ScheduleProps) {
         throw new Error(response.error)
       }
 
-      // Transform enrollment data into schedule events
       const scheduleEvents: ScheduleEvent[] = (response.data || []).map((enrollment: any) => ({
         id: enrollment.id,
         course_title: enrollment.course.title,
@@ -57,7 +72,10 @@ export function Schedule({ onCourseClick, onEnroll }: ScheduleProps) {
         course_start_date: enrollment.course.start_date,
         course_end_date: enrollment.course.end_date,
         status: enrollment.status,
-        course_id: enrollment.course.id
+        course_id: enrollment.course.id,
+        venue_name: enrollment.period.venue_name,
+        venue_address: enrollment.period.venue_address,
+        venue_coordinates: enrollment.period.venue_coordinates
       }))
 
       setEnrollments(scheduleEvents)
@@ -66,6 +84,17 @@ export function Schedule({ onCourseClick, onEnroll }: ScheduleProps) {
       console.error('Schedule fetch error:', error)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchMessages = async () => {
+    try {
+      const response = await apiService.get('/courses/student/messages/')
+      if (!response.error) {
+        setMessages(response.data || [])
+      }
+    } catch (error) {
+      console.error('Messages fetch error:', error)
     }
   }
 
@@ -92,22 +121,10 @@ export function Schedule({ onCourseClick, onEnroll }: ScheduleProps) {
 
   const getDayEvents = (date: Date) => {
     const dayName = date.toLocaleDateString('en-US', { weekday: 'short' })
-    const dayMap: { [key: string]: string } = {
-      'Sunday': 'Sun',
-      'Monday': 'Mon',
-      'Tuesday': 'Tue',
-      'Wednesday': 'Wed',
-      'Thursday': 'Thu',
-      'Friday': 'Fri',
-      'Saturday': 'Sat'
-    }
 
     return enrollments.filter(event => {
-      // Check if this day is included in the course days
       const courseDays = event.days_of_week.split(',').map(d => d.trim())
       const isEventDay = courseDays.includes(dayName)
-
-      // Check if the date falls within the course duration
       const courseStart = new Date(event.course_start_date)
       const courseEnd = new Date(event.course_end_date)
       const isWithinCourse = date >= courseStart && date <= courseEnd
@@ -137,8 +154,18 @@ export function Schedule({ onCourseClick, onEnroll }: ScheduleProps) {
     }
   }
 
+  const openVenueInMaps = (coordinates: string, address: string) => {
+    if (coordinates) {
+      const [lat, lng] = coordinates.split(',')
+      window.open(`https://maps.google.com/?q=${lat},${lng}`, '_blank')
+    } else if (address) {
+      window.open(`https://maps.google.com/?q=${encodeURIComponent(address)}`, '_blank')
+    }
+  }
+
   const weekDates = getWeekDates(currentDate)
   const today = new Date()
+  const unreadMessages = messages.filter(msg => msg.is_urgent).length
 
   if (loading) {
     return (
@@ -177,7 +204,22 @@ export function Schedule({ onCourseClick, onEnroll }: ScheduleProps) {
           </Button>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <Button
+            variant={showMessages ? "default" : "outline"}
+            size="sm"
+            onClick={() => setShowMessages(!showMessages)}
+            className="relative"
+          >
+            <Bell className="h-4 w-4 mr-2" />
+            Messages
+            {unreadMessages > 0 && (
+              <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 p-0 text-xs">
+                {unreadMessages}
+              </Badge>
+            )}
+          </Button>
+
           <Select value={viewMode} onValueChange={(value: any) => setViewMode(value)}>
             <SelectTrigger className="w-[120px]">
               <SelectValue />
@@ -189,6 +231,48 @@ export function Schedule({ onCourseClick, onEnroll }: ScheduleProps) {
           </Select>
         </div>
       </div>
+
+      {/* Messages Panel */}
+      {showMessages && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Bell className="h-5 w-5" />
+              Instructor Messages
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {messages.length > 0 ? (
+              <div className="space-y-4 max-h-64 overflow-y-auto">
+                {messages.slice(0, 5).map((message) => (
+                  <div key={message.id} className={`p-3 rounded-lg border ${message.is_urgent ? 'border-red-200 bg-red-50' : 'border-gray-200'}`}>
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-sm">{message.instructor_name}</span>
+                        <span className="text-xs text-muted-foreground">•</span>
+                        <span className="text-xs text-muted-foreground">{message.course_title}</span>
+                        {message.is_urgent && (
+                          <Badge variant="destructive" className="text-xs">Urgent</Badge>
+                        )}
+                      </div>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(message.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <h4 className="font-medium text-sm mb-1">{message.title}</h4>
+                    <p className="text-sm text-muted-foreground line-clamp-2">{message.message}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <Bell className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+                <p className="text-muted-foreground">No messages from instructors</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Legend */}
       <div className="flex flex-wrap gap-4 items-center text-sm">
@@ -217,123 +301,57 @@ export function Schedule({ onCourseClick, onEnroll }: ScheduleProps) {
             <Card key={index} className={`min-h-[300px] ${isToday ? 'ring-2 ring-primary' : ''}`}>
               <CardHeader className="pb-3">
                 <CardTitle className={`text-center text-sm ${isToday ? 'text-primary' : isPast ? 'text-muted-foreground' : ''}`}>
-                  <div>{date.toLocaleDateString('en-US', { weekday: 'short' })}</div>
-                  <div className={`text-lg ${isToday ? 'font-bold' : ''}`}>
-                    {date.getDate()}
-                  </div>
+                  <div>{date.toLocaleDateString('en-US', { weekday: 'short' })
+                  }</div>
+                  <div className="text-lg font-medium">{date.getDate()}</div>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                {events.length === 0 ? (
-                  <p className="text-xs text-muted-foreground text-center py-4">
-                    No classes scheduled
-                  </p>
-                ) : (
-                  events.map(event => (
-                    <div
-                      key={`${event.id}-${date.toISOString()}`}
-                      className={`p-3 rounded-lg border cursor-pointer hover:shadow-sm transition-shadow ${getStatusColor(event.status)}`}
-                      onClick={() => onCourseClick(event.course_id)}
-                    >
-                      <div className="space-y-2">
-                        <h4 className="font-medium text-xs leading-tight line-clamp-2">
-                          {event.course_title}
-                        </h4>
-
-                        <div className="space-y-1 text-xs">
-                          <div className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            <span>{formatTime(event.start_time)} - {formatTime(event.end_time)}</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <User className="h-3 w-3" />
-                            <span className="truncate">{event.instructor_name}</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <CalendarIcon className="h-3 w-3" />
-                            <span className="truncate">{event.period_name}</span>
-                          </div>
+              <CardContent>
+                {events.length > 0 ? (
+                  <div className="space-y-2">
+                    {events.map((event) => (
+                      <div
+                        key={event.id}
+                        className="p-2 rounded-lg border border-border hover:shadow-md transition-shadow cursor-pointer"
+                        onClick={() => onCourseClick(event.course_id)}
+                      >
+                        <div className="font-medium text-sm">{event.course_title}</div>
+                        <div className="flex items-center text-xs text-muted-foreground mt-1">
+                          <Clock className="h-3 w-3 mr-1" />
+                          {formatTime(event.start_time)} - {formatTime(event.end_time)}
                         </div>
-
-                        <Badge
-                          variant={event.status === 'enrolled' ? 'default' : 'secondary'}
-                          className="text-xs"
-                        >
-                          {event.status.charAt(0).toUpperCase() + event.status.slice(1)}
+                        <div className="flex items-center text-xs text-muted-foreground mt-1">
+                          <User className="h-3 w-3 mr-1" />
+                          {event.instructor_name}
+                        </div>
+                        {event.venue_name && (
+                          <div
+                            className="flex items-center text-xs text-muted-foreground mt-1 cursor-pointer hover:underline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openVenueInMaps(event.venue_coordinates!, event.venue_address!);
+                            }}
+                          >
+                            <MapPin className="h-3 w-3 mr-1" />
+                            {event.venue_name}
+                          </div>
+                        )}
+                        <Badge variant="outline" className={`text-xs mt-1 ${getStatusColor(event.status)}`}>
+                          {event.status}
                         </Badge>
                       </div>
-                    </div>
-                  ))
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center text-muted-foreground py-8 text-sm">
+                    No classes scheduled
+                  </div>
                 )}
               </CardContent>
             </Card>
-          )
+          );
         })}
       </div>
-
-      {/* Upcoming Classes Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5" />
-            This Week's Schedule
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {enrollments
-              .filter(event => {
-                // Get all events for this week
-                const weekStart = weekDates[0]
-                const weekEnd = weekDates[6]
-                const courseStart = new Date(event.course_start_date)
-                const courseEnd = new Date(event.course_end_date)
-
-                // Check if course is active during this week
-                return courseStart <= weekEnd && courseEnd >= weekStart && event.status === 'enrolled'
-              })
-              .map(event => {
-                // Calculate which days this week the class occurs
-                const eventDays = event.days_of_week.split(',').map(d => d.trim())
-                const thisWeekClasses = weekDates.filter(date => {
-                  const dayName = date.toLocaleDateString('en-US', { weekday: 'short' })
-                  const courseStart = new Date(event.course_start_date)
-                  const courseEnd = new Date(event.course_end_date)
-                  return eventDays.includes(dayName) && date >= courseStart && date <= courseEnd
-                })
-
-                return thisWeekClasses.map((classDate, index) => (
-                  <div key={`${event.id}-${classDate.toISOString()}`} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div className="flex-1">
-                      <h4 className="font-medium">{event.course_title}</h4>
-                      <p className="text-sm text-muted-foreground">
-                        {classDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })} • {formatTime(event.start_time)} - {formatTime(event.end_time)} • {event.instructor_name}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Badge variant="secondary">{event.period_name}</Badge>
-                      <Button size="sm" variant="outline" onClick={() => onCourseClick(event.course_id)}>
-                        View Course
-                      </Button>
-                    </div>
-                  </div>
-                ))
-              })
-              .flat()}
-
-            {enrollments.filter(e => e.status === 'enrolled').length === 0 && (
-              <div className="text-center py-8">
-                <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold">No Active Enrollments</h3>
-                <p className="text-muted-foreground mb-4">You don't have any active course enrollments yet.</p>
-                <Button onClick={() => onEnroll('browse')}>
-                  Browse Courses
-                </Button>
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
     </div>
-  )
+  );
 }

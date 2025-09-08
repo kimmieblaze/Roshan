@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model, authenticate
 from django.contrib.auth.password_validation import validate_password
+from .models import InstructorInvite, InstructorMessage
 
 User = get_user_model()
 
@@ -10,7 +11,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'username', 'email', 'first_name', 'last_name',
-                 'full_name', 'avatar', 'bio', 'is_instructor']
+                 'full_name', 'avatar', 'bio', 'is_instructor', 'can_instruct']
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, validators=[validate_password])
@@ -23,6 +24,15 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
             raise serializers.ValidationError("Passwords don't match")
+
+        # Check if username already exists
+        if User.objects.filter(username=attrs['username']).exists():
+            raise serializers.ValidationError({"username": "Username already exists"})
+
+        # Check if email already exists
+        if User.objects.filter(email=attrs['email']).exists():
+            raise serializers.ValidationError({"email": "Email already exists"})
+
         return attrs
 
     def create(self, validated_data):
@@ -39,12 +49,61 @@ class LoginSerializer(serializers.Serializer):
         password = attrs.get('password')
 
         if email and password:
-            user = authenticate(username=email, password=password)
+            # Try to find user by email first
+            try:
+                user_obj = User.objects.get(email=email)
+                # Use username for authentication since that's the USERNAME_FIELD
+                user = authenticate(username=user_obj.username, password=password)
+            except User.DoesNotExist:
+                user = None
+
             if not user:
-                raise serializers.ValidationError('Invalid credentials')
+                raise serializers.ValidationError('Invalid email or password')
             if not user.is_active:
                 raise serializers.ValidationError('User account is disabled')
+
             attrs['user'] = user
             return attrs
         else:
             raise serializers.ValidationError('Must include email and password')
+
+class InstructorInviteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InstructorInvite
+        fields = ['email']
+
+    def validate_email(self, value):
+        if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError("User with this email already exists")
+        return value
+
+class InstructorProfileSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+    course_count = serializers.SerializerMethodField()
+    student_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'full_name',
+                 'avatar', 'bio', 'github_url', 'linkedin_url', 'instructor_specialties',
+                 'years_experience', 'course_count', 'student_count', 'date_joined']
+
+    def get_full_name(self, obj):
+        return obj.full_name
+
+    def get_course_count(self, obj):
+        return obj.taught_courses.filter(is_active=True).count()
+
+    def get_student_count(self, obj):
+        from enrollments.models import Enrollment
+        return Enrollment.objects.filter(period__course__instructor=obj).count()
+
+class InstructorMessageSerializer(serializers.ModelSerializer):
+    instructor_name = serializers.CharField(source='instructor.full_name', read_only=True)
+    course_title = serializers.CharField(source='course.title', read_only=True)
+    period_name = serializers.CharField(source='period.name', read_only=True)
+
+    class Meta:
+        model = InstructorMessage
+        fields = ['id', 'instructor_name', 'course_title', 'period_name', 'title',
+                 'message', 'is_urgent', 'created_at']

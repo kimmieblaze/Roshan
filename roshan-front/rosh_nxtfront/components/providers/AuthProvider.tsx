@@ -1,3 +1,4 @@
+// roshan-front/.../components/providers/AuthProvider.tsx
 'use client'
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
@@ -15,6 +16,7 @@ interface User {
   avatar?: string
   bio?: string
   is_instructor: boolean
+  can_instruct?: boolean
 }
 
 interface AuthContextType {
@@ -23,6 +25,7 @@ interface AuthContextType {
   register: (name: string, email: string, password: string) => Promise<void>
   logout: () => void
   isLoading: boolean
+  is_instructor: boolean
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -44,21 +47,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
 
+  // Derive isInstructor from the user state
+  const isInstructor = user?.is_instructor ?? false
+
   useEffect(() => {
-    // Check for existing session on mount
     checkAuthStatus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const checkAuthStatus = async () => {
     setIsLoading(true)
     try {
       const response = await apiService.getProfile()
-      if (response.data) {
+      if (response && response.data) {
         setUser(response.data)
+      } else {
+        setUser(null)
       }
     } catch (error) {
-      // User not authenticated
       apiService.clearToken()
+      setUser(null)
     } finally {
       setIsLoading(false)
     }
@@ -68,15 +76,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setIsLoading(true)
     try {
       const response = await apiService.login(email, password)
-      
+
       if (response.error) {
         throw new Error(response.error)
       }
-      
+
       if (response.data) {
-        setUser(response.data.user)
+        const loggedInUser = response.data.user
+        setUser(loggedInUser)
         toast.success('Welcome back! You have successfully logged in.')
-        router.push('/dashboard')
+
+        // Check the user's role and redirect accordingly
+        if (loggedInUser.is_instructor) {
+          router.push('/instructor/dashboard')
+        } else {
+          router.push('/dashboard')
+        }
+      } else {
+        throw new Error('Invalid server response')
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Login failed. Please try again.')
@@ -89,11 +106,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const register = async (name: string, email: string, password: string) => {
     setIsLoading(true)
     try {
-      // Generate username from email
       const username = email.split('@')[0]
       const [first_name, ...rest] = name.split(' ')
       const last_name = rest.join(' ')
-      
+
       const response = await apiService.register({
         username,
         email,
@@ -102,15 +118,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
         password,
         password_confirm: password
       })
-      
+
       if (response.error) {
         throw new Error(response.error)
       }
-      
+
       if (response.data) {
-        setUser(response.data.user)
+        const registeredUser = response.data.user
+        setUser(registeredUser)
         toast.success('Account created successfully! Welcome to Roshan.')
-        router.push('/dashboard')
+
+        // Check the user's role on registration and redirect
+        if (registeredUser.is_instructor) {
+          router.push('/instructor/dashboard')
+        } else {
+          router.push('/dashboard')
+        }
+      } else {
+        throw new Error('Invalid server response')
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Registration failed. Please try again.')
@@ -123,20 +148,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const logout = async () => {
     try {
       await apiService.logout()
-      setUser(null)
-      toast.success('You have been logged out successfully.')
-      router.push('/')
-    } catch (error) {
-      console.error('Logout error:', error)
-      // Force logout even if API call fails
+    } catch (e) {
+      // ignore
+    } finally {
       setUser(null)
       apiService.clearToken()
+      toast.success('You have been logged out successfully.')
       router.push('/')
     }
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, isLoading, is_instructor: isInstructor }}>
       {children}
     </AuthContext.Provider>
   )

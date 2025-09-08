@@ -1,29 +1,34 @@
 import { useState } from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import { Button } from './ui/button'
 import { Badge } from './ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
-import { Progress } from './ui/progress'
 import { Separator } from './ui/separator'
-import { Clock, Users, Star, DollarSign, Calendar, BookOpen, Award, CheckCircle, ArrowLeft } from 'lucide-react'
-import { ImageWithFallback } from './figma/ImageWithFallback'
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
+import {
+  Clock, Users, Calendar, DollarSign, Star, ArrowLeft, BookOpen,
+  Award, Target, CheckCircle, MapPin, User, GraduationCap, Play
+} from 'lucide-react'
 import { formatKES } from '@/lib/utils'
+
+interface Period {
+  id: number
+  name: string
+  start_time: string
+  end_time: string
+  days_of_week: string
+  formatted_days: string
+  max_students: number
+  enrolled_count: number
+  is_full: boolean
+  venue_name: string
+  venue_address: string
+  venue_coordinates: string
+}
 
 interface Course {
   id: string
   title: string
   description: string
-  instructor_name: string
-  duration: string
-  student_count: number
-  average_rating: number
-  price: number
-  category_name: string
-  image: string
-  start_date: string
-  end_date: string
-  schedule: string
-  prerequisites_list?: string[]
   instructor: {
     id: number
     full_name: string
@@ -33,71 +38,29 @@ interface Course {
   category: {
     id: number
     name: string
-    description?: string
   }
-  reviews: Array<{
-    id: number
-    rating: number
-    comment: string
-    created_at: string
-    student_name: string
-  }>
-  periods: Array<{
-    id: number
-    name: string
-    start_time: string
-    end_time: string
-    days_of_week: string
-    max_students: number
-    enrolled_count: number
-    is_full: boolean
-  }>
+  level: string
+  duration: number
+  price: number
+  image: string
+  image_upload?: string
+  start_date: string
+  end_date: string
+  prerequisites_list: string[]
+  average_rating: number
+  student_count: number
+  reviews: any[]
+  periods: Period[]
 }
 
 interface CourseDetailProps {
   course: Course
   onBack: () => void
-  onEnroll: (courseId: string) => void
-  backLabel?: string
+  onEnroll: () => void
 }
 
-// Mock syllabus data - you can move this to API later
-const syllabus = [
-  {
-    week: 1,
-    title: "Introduction and Setup",
-    topics: ["Course overview", "Development environment setup", "Basic concepts"],
-    duration: "3 hours"
-  },
-  {
-    week: 2,
-    title: "Core Fundamentals",
-    topics: ["Key principles", "Best practices", "Hands-on exercises"],
-    duration: "4 hours"
-  },
-  {
-    week: 3,
-    title: "Advanced Concepts",
-    topics: ["Complex scenarios", "Real-world applications", "Case studies"],
-    duration: "4 hours"
-  },
-  {
-    week: 4,
-    title: "Project Development",
-    topics: ["Planning", "Implementation", "Testing"],
-    duration: "5 hours"
-  }
-]
-
-export function CourseDetail({ course, onBack, onEnroll, backLabel = "Back to Courses" }: CourseDetailProps) {
+export function CourseDetail({ course, onBack, onEnroll }: CourseDetailProps) {
   const [selectedTab, setSelectedTab] = useState('overview')
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-KE', {
-      style: 'currency',
-      currency: 'KES',
-    }).format(price)
-  }
 
   const formatTime = (time: string) => {
     return new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', {
@@ -107,299 +70,360 @@ export function CourseDetail({ course, onBack, onEnroll, backLabel = "Back to Co
     })
   }
 
-  const formatDaysOfWeek = (days: string) => {
-    const dayMap: { [key: string]: string } = {
-      'Mon': 'Monday',
-      'Tue': 'Tuesday',
-      'Wed': 'Wednesday',
-      'Thu': 'Thursday',
-      'Fri': 'Friday',
-      'Sat': 'Saturday',
-      'Sun': 'Sunday'
-    }
-
-    return days.split(',').map(day => dayMap[day.trim()] || day.trim()).join(', ')
-  }
+  const availablePeriods = course.periods?.filter(period => !period.is_full) || []
 
   return (
-    <div className="space-y-6">
-      <Button variant="ghost" onClick={onBack} className="mb-4">
-        <ArrowLeft className="h-4 w-4 mr-2" />
-        {backLabel}
-      </Button>
+    <div className="min-h-screen bg-background">
 
-      {/* Hero Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="aspect-video relative overflow-hidden rounded-lg">
-            <ImageWithFallback
-              src={course.image_upload}
-              alt={course.title}
-              width={400}
-              height={250}
-              className="w-full h-full object-cover"
-            />
-          </div>
-
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="outline">{course.category_name}</Badge>
-            </div>
-
-            <h1 className="text-3xl font-bold">{course.title}</h1>
-            <p className="text-lg text-muted-foreground">{course.description}</p>
-            <div className="flex items-center gap-6 text-sm">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4" />
-                <span>{course.student_count || 0} students</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                <span>{course.average_rating || 0} rating</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4" />
-                <span>{course.duration}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 text-sm">
-              <span>Instructor:</span>
-              <span className="font-medium">{course.instructor_name || course.instructor?.full_name}</span>
+      {/* Main Content */}
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-7xl mx-auto space-y-8">
+          {/* Header */}
+          <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" onClick={onBack}>
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div>
+              <Badge variant="outline">{course.category.name}</Badge>
+              <h1 className="text-3xl font-bold mt-2">{course.title}</h1>
             </div>
           </div>
-        </div>
 
-        {/* Enrollment Card */}
-        <div className="lg:col-span-1">
-          <Card className="sticky top-24">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-2xl">{formatKES(course.price)}</CardTitle>
-                <Badge variant="destructive">Limited Time</Badge>
-              </div>
-              <CardDescription>Step into the future, where data meets destiny.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4" />
-                    Start Date
-                  </span>
-                  <span>{new Date(course.start_date).toLocaleDateString()}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4" />
-                    End Date
-                  </span>
-                  <span>{new Date(course.end_date).toLocaleDateString()}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <Clock className="h-4 w-4" />
-                    Schedule
-                  </span>
-                  <span className="text-sm text-right">{course.schedule}</span>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            {/* Main Content */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* Course Image */}
+              <div className="aspect-video rounded-lg overflow-hidden bg-gradient-to-br from-blue-100 to-purple-100 relative group">
+                <img
+                  src={course.image_upload || course.image}
+                  alt={course.title}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement
+                    target.src = course.image
+                  }}
+                />
+                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <Button size="lg" className="bg-white/90 text-black hover:bg-white">
+                    <Play className="h-5 w-5 mr-2" />
+                    Preview Course
+                  </Button>
                 </div>
               </div>
 
-              <Separator />
-
-              <div className="space-y-2">
-                <h4 className="font-medium">What you'll get:</h4>
-                <ul className="space-y-1 text-sm">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle className="h-4 w-4 text-green-500" />
-                    <span>Access to course materials</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle className="h-4 w-4 text-green-500" />
-                    <span>Certificate of completion</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle className="h-4 w-4 text-green-500" />
-                    <span>Direct instructor support</span>
-                  </li>
-                </ul>
-              </div>
-
-              <p className="text-xs text-center text-muted-foreground">
-                Hit Enroll Now and transform potential into power.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
-      {/* Course Details Tabs */}
-      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="syllabus">Syllabus</TabsTrigger>
-          <TabsTrigger value="instructor">Instructor</TabsTrigger>
-          <TabsTrigger value="reviews">Reviews</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Course Description</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p>{course.description}</p>
-            </CardContent>
-          </Card>
-
-          {course.prerequisites_list && course.prerequisites_list.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Prerequisites</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2">
-                  {course.prerequisites_list.map((prereq, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      <BookOpen className="h-4 w-4" />
-                      <span>{prereq}</span>
-                    </li>
+              {/* Tabs */}
+              <div className="border-b">
+                <div className="flex space-x-8">
+                  {['overview', 'schedule', 'instructor', 'reviews'].map((tab) => (
+                    <button
+                      key={tab}
+                      onClick={() => setSelectedTab(tab)}
+                      className={`py-2 px-1 border-b-2 font-medium text-sm capitalize ${
+                        selectedTab === tab
+                          ? 'border-primary text-primary'
+                          : 'border-transparent text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {tab}
+                    </button>
                   ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
+                </div>
+              </div>
 
-          {/* Available Periods */}
-          {course.periods && course.periods.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Available Class Schedules</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {course.periods.map(period => (
-                    <div key={period.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <h4 className="font-medium">{period.name}</h4>
-                        <Badge variant={period.is_full ? 'destructive' : 'secondary'}>
-                          {period.enrolled_count}/{period.max_students} enrolled
-                        </Badge>
-                      </div>
-                      <div className="text-sm text-muted-foreground space-y-1">
-                        <div className="flex items-center gap-2">
-                          <Clock className="h-4 w-4" />
-                          <span>{formatTime(period.start_time)} - {formatTime(period.end_time)}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4" />
-                          <span>{formatDaysOfWeek(period.days_of_week)}</span>
-                        </div>
-                      </div>
+              {/* Tab Content */}
+              <div className="min-h-[400px]">
+                {selectedTab === 'overview' && (
+                  <div className="space-y-6">
+                    <div>
+                      <h3 className="text-xl font-semibold mb-3">About This Course</h3>
+                      <p className="text-muted-foreground leading-relaxed">{course.description}</p>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
 
-        <TabsContent value="syllabus" className="space-y-4">
-          {syllabus.map((week, index) => (
-            <Card key={index}>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg">Week {week.week}: {week.title}</CardTitle>
-                  <Badge variant="outline">{week.duration}</Badge>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-1">
-                  {week.topics.map((topic, topicIndex) => (
-                    <li key={topicIndex} className="flex items-center gap-2">
-                      <div className="w-2 h-2 bg-primary rounded-full" />
-                      <span>{topic}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          ))}
-        </TabsContent>
+                    {course.prerequisites_list.length > 0 && (
+                      <div>
+                        <h3 className="text-xl font-semibold mb-3">Prerequisites</h3>
+                        <ul className="space-y-2">
+                          {course.prerequisites_list.map((prereq, index) => (
+                            <li key={index} className="flex items-center gap-2">
+                              <CheckCircle className="h-4 w-4 text-green-500" />
+                              <span>{prereq}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
 
-        <TabsContent value="instructor" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>{course.instructor?.full_name || course.instructor_name}</CardTitle>
-              <CardDescription>Senior Instructor &amp; Industry Expert</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p>
-                {course.instructor?.bio ||
-                 `${course.instructor?.full_name || course.instructor_name} is a seasoned professional with extensive experience in the field. They have worked with top companies and have taught thousands of students worldwide.`}
-              </p>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4" />
-                  <span>Expert Instructor</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Star className="h-4 w-4" />
-                  <span>Highly rated</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Award className="h-4 w-4" />
-                  <span>Industry certified</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4" />
-                  <span>Professional courses</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="reviews" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">Student Reviews</h3>
-            <div className="flex items-center gap-2">
-              <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-              <span className="font-semibold">{course.average_rating || 0}</span>
-              <span className="text-muted-foreground">({course.reviews?.length || 0} reviews)</span>
-            </div>
-          </div>
-
-          {course.reviews && course.reviews.length > 0 ? (
-            course.reviews.map(review => (
-              <Card key={review.id}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{review.student_name}</span>
-                      <div className="flex">
-                        {[...Array(review.rating)].map((_, i) => (
-                          <Star key={i} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                    <div>
+                      <h3 className="text-xl font-semibold mb-3">What You'll Learn</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {[
+                          'Practical hands-on experience',
+                          'Industry-relevant skills',
+                          'Real-world projects',
+                          'Career guidance and support',
+                          'Certificate upon completion',
+                          'Access to learning community'
+                        ].map((benefit, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <Target className="h-4 w-4 text-primary" />
+                            <span>{benefit}</span>
+                          </div>
                         ))}
                       </div>
                     </div>
-                    <span className="text-sm text-muted-foreground">
-                      {new Date(review.created_at).toLocaleDateString()}
-                    </span>
                   </div>
-                  <p className="text-sm">{review.comment}</p>
+                )}
+
+                {selectedTab === 'schedule' && (
+                  <div className="space-y-6">
+                    <h3 className="text-xl font-semibold">Available Schedules</h3>
+
+                    {availablePeriods.length > 0 ? (
+                      <div className="grid gap-4">
+                        {availablePeriods.map((period) => (
+                          <Card key={period.id} className="hover:shadow-md transition-shadow">
+                            <CardContent className="p-6">
+                              <div className="flex justify-between items-start mb-4">
+                                <div>
+                                  <h4 className="font-semibold text-lg">{period.name}</h4>
+                                  <p className="text-muted-foreground">{period.formatted_days}</p>
+                                </div>
+                                <Badge variant={period.enrolled_count >= period.max_students * 0.8 ? "destructive" : "secondary"}>
+                                  {period.max_students - period.enrolled_count} spots left
+                                </Badge>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                <div className="flex items-center gap-2">
+                                  <Clock className="h-4 w-4 text-muted-foreground" />
+                                  <span className="text-sm">
+                                    {formatTime(period.start_time)} - {formatTime(period.end_time)}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                  <Users className="h-4 w-4 text-muted-foreground" />
+                                  <span className="text-sm">
+                                    {period.enrolled_count}/{period.max_students} enrolled
+                                  </span>
+                                </div>
+
+                                {period.venue_name && (
+                                  <div className="flex items-center gap-2">
+                                    <MapPin className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm">{period.venue_name}</span>
+                                  </div>
+                                )}
+                              </div>
+
+                              {period.venue_address && (
+                                <p className="text-sm text-muted-foreground mb-4">{period.venue_address}</p>
+                              )}
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold mb-2">No Available Schedules</h3>
+                        <p className="text-muted-foreground">All periods are currently full or not yet scheduled.</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {selectedTab === 'instructor' && (
+                  <div className="space-y-6">
+                    <h3 className="text-xl font-semibold">Meet Your Instructor</h3>
+
+                    <Card>
+                      <CardContent className="p-6">
+                        <div className="flex items-start gap-6">
+                          <Avatar className="h-20 w-20">
+                            <AvatarImage src={course.instructor.avatar} alt={course.instructor.full_name} />
+                            <AvatarFallback>
+                              {course.instructor.full_name.split(' ').map(n => n[0]).join('')}
+                            </AvatarFallback>
+                          </Avatar>
+
+                          <div className="flex-1">
+                            <h4 className="text-xl font-semibold mb-2">{course.instructor.full_name}</h4>
+                            <p className="text-muted-foreground mb-4">
+                              {course.instructor.bio || 'Experienced instructor passionate about technology education.'}
+                            </p>
+
+                            <div className="flex gap-4">
+                              <Button variant="outline" size="sm">
+                                <User className="h-4 w-4 mr-2" />
+                                View Profile
+                              </Button>
+                              <Button variant="outline" size="sm">
+                                <Award className="h-4 w-4 mr-2" />
+                                Credentials
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
+
+                {selectedTab === 'reviews' && (
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xl font-semibold">Student Reviews</h3>
+                      <div className="flex items-center gap-2">
+                        <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
+                        <span className="font-semibold">{course.average_rating}</span>
+                        <span className="text-muted-foreground">({course.reviews.length} reviews)</span>
+                      </div>
+                    </div>
+
+                    {course.reviews.length > 0 ? (
+                      <div className="space-y-4">
+                        {course.reviews.slice(0, 5).map((review, index) => (
+                          <Card key={index}>
+                            <CardContent className="p-4">
+                              <div className="flex items-center gap-2 mb-2">
+                                <div className="flex">
+                                  {[...Array(5)].map((_, i) => (
+                                    <Star
+                                      key={i}
+                                      className={`h-4 w-4 ${
+                                        i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'
+                                      }`}
+                                    />
+                                  ))}
+                                </div>
+                                <span className="font-medium">{review.student_name}</span>
+                                <span className="text-sm text-muted-foreground">
+                                  {new Date(review.created_at).toLocaleDateString()}
+                                </span>
+                              </div>
+                              <p className="text-muted-foreground">{review.comment}</p>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <Star className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold mb-2">No Reviews Yet</h3>
+                        <p className="text-muted-foreground">Be the first to review this course!</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Sidebar */}
+            <div className="space-y-6">
+              {/* Enroll Card */}
+              <Card className="sticky top-8">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between">
+                    <span>Course Details</span>
+                    <Badge variant={course.level === 'beginner' ? 'secondary' : course.level === 'intermediate' ? 'default' : 'destructive'}>
+                      {course.level}
+                    </Badge>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="text-center">
+                    <div className="text-3xl font-bold text-primary mb-1">
+                      {formatKES(course.price)}
+                    </div>
+                    <div className="text-sm text-muted-foreground">One-time payment</div>
+                  </div>
+
+                  <Button
+                    className="w-full py-6 text-lg font-semibold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                    onClick={onEnroll}
+                    disabled={availablePeriods.length === 0}
+                  >
+                    {availablePeriods.length === 0 ? 'No Available Spots' : 'Enroll Now'}
+                  </Button>
+
+                  <Separator />
+
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <Clock className="h-5 w-5 text-muted-foreground" />
+                      <div>
+                        <div className="font-medium">{course.duration} weeks</div>
+                        <div className="text-sm text-muted-foreground">Course duration</div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <Users className="h-5 w-5 text-muted-foreground" />
+                      <div>
+                        <div className="font-medium">{course.student_count} students</div>
+                        <div className="text-sm text-muted-foreground">Already enrolled</div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <Calendar className="h-5 w-5 text-muted-foreground" />
+                      <div>
+                        <div className="font-medium">
+                          {new Date(course.start_date).toLocaleDateString()}
+                        </div>
+                        <div className="text-sm text-muted-foreground">Starts</div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <GraduationCap className="h-5 w-5 text-muted-foreground" />
+                      <div>
+                        <div className="font-medium">Certificate</div>
+                        <div className="text-sm text-muted-foreground">Upon completion</div>
+                      </div>
+                    </div>
+
+                    {course.average_rating > 0 && (
+                      <div className="flex items-center gap-3">
+                        <Star className="h-5 w-5 text-yellow-400" />
+                        <div>
+                          <div className="font-medium">{course.average_rating}/5</div>
+                          <div className="text-sm text-muted-foreground">{course.reviews.length} reviews</div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
-            ))
-          ) : (
-            <Card>
-              <CardContent className="py-8 text-center">
-                <p className="text-muted-foreground">No reviews yet. Be the first to review this course!</p>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-      </Tabs>
+
+              {/* Additional Info */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>What's Included</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {[
+                      'Lifetime access to materials',
+                      'Interactive assignments',
+                      'Community forum access',
+                      'Certificate of completion',
+                      'Career guidance sessions',
+                      '24/7 technical support'
+                    ].map((item, index) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <CheckCircle className="h-4 w-4 text-green-500" />
+                        <span className="text-sm">{item}</span>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

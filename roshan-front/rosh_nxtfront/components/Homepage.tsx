@@ -1,18 +1,10 @@
 import { useState } from 'react'
-import {
-  Card, CardContent, CardDescription, CardHeader, CardTitle
-} from './ui/card'
+import {Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { Button } from './ui/button'
 import { Badge } from './ui/badge'
 import { Input } from './ui/input'
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
-} from './ui/select'
-import {
-  Clock, Users, DollarSign, Calendar,
-  BookOpen, Award, Target, ArrowRight
-} from 'lucide-react'
-import { ImageWithFallback } from './figma/ImageWithFallback'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
+import { Clock, Users, DollarSign, Calendar, BookOpen, Award, Target, ArrowRight } from 'lucide-react'
 import { formatKES } from '@/lib/utils'
 
 interface Course {
@@ -78,7 +70,7 @@ export function Homepage({
   const stats = [
     { label: 'Active Students', value: `${totalStudents}`, icon: Users },
     { label: 'Expert Instructors', value: `${instructorCount}`, icon: Award },
-    { label: 'Satisfaction Rate', value: '95%', icon: Target },
+    { label: 'Totally Affordable', value: '100%', icon: Target },
     { label: 'Available Courses', value: `${courses.length}`, icon: BookOpen }
   ]
 
@@ -119,7 +111,12 @@ export function Homepage({
             Join thousands of learners who've already transformed their careers.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" onClick={() => document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' })}>
+            <Button
+              size="lg"
+              onClick={() =>
+                document.getElementById("courses")?.scrollIntoView({ behavior: "smooth" })
+              }
+            >
               Explore Courses <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
             <Button size="lg" variant="outline" onClick={onLoginClick}>
@@ -127,7 +124,7 @@ export function Homepage({
             </Button>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 mt-16">
-            {stats.map((stat, index) => (
+            {stats.map((stat: any, index: number) => (
               <div key={index} className="text-center">
                 <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-4">
                   <stat.icon className="h-6 w-6 text-primary" />
@@ -139,6 +136,7 @@ export function Homepage({
           </div>
         </div>
       </section>
+
 
       {/* Features Section */}
       <section className="py-20 bg-muted/30">
@@ -200,7 +198,7 @@ export function Homepage({
             {filteredCourses.map(course => (
               <Card key={course.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                 <div className="aspect-video relative overflow-hidden">
-                  <ImageWithFallback
+                  <img
                     src={course.image_upload}
                     alt={course.title}
                     width={400}
@@ -296,15 +294,7 @@ export function Homepage({
               Empowering learners worldwide with industry-relevant skills and expert instruction.
             </p>
           </div>
-          <div className="space-y-4">
-            <h4 className="font-medium">Courses</h4>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li>Programming</li>
-              <li>Data Science</li>
-              <li>Design</li>
-              <li>Marketing</li>
-            </ul>
-          </div>
+
           <div className="space-y-4">
             <h4 className="font-medium">Support</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">

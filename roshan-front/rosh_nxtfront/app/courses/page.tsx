@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/components/providers/AuthProvider'
 import { CourseCatalog } from '@/components/CourseCatalog'
-import { Header } from '@/components/Header'
+import { SmartHeader } from '@/components/SmartHeader'
 import { useRouter } from 'next/navigation'
 
 export default function CoursesPage() {
@@ -23,7 +23,7 @@ export default function CoursesPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header currentView="courses" onViewChange={() => {}} />
+      <SmartHeader currentView="courses" onViewChange={() => {}} />
       
       <main className="container mx-auto px-4 py-8">
         <CourseCatalog 

@@ -8,7 +8,6 @@ import { Input } from './ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 import { Slider } from './ui/slider'
 import { Search, Star, Users, Clock, BookOpen, Filter, SortAsc } from 'lucide-react'
-import { ImageWithFallback } from './figma/ImageWithFallback'
 import { toast } from 'sonner'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible'
 import { apiService } from '@/lib/api'
@@ -21,21 +20,14 @@ interface Course {
   instructor_name: string
   duration: string
   student_count: number
-  average_rating: number
   price: number
-  category_name: string
-  level: string
   image: string
   start_date: string
   end_date: string
   schedule: string
 }
 
-interface Category {
-  id: number
-  name: string
-  description?: string
-}
+
 
 interface CourseCatalogProps {
   onCourseSelect: (course: Course) => void
@@ -44,17 +36,13 @@ interface CourseCatalogProps {
 
 export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) {
   const [courses, setCourses] = useState<Course[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('all')
-  const [selectedLevel, setSelectedLevel] = useState('all')
   const [selectedSort, setSelectedSort] = useState('-created_at')
   const [priceRange, setPriceRange] = useState([0, 1000])
-  const [minRating, setMinRating] = useState(0)
 
   // Debounced search
   const [searchDebounceTimer, setSearchDebounceTimer] = useState<NodeJS.Timeout>()
@@ -75,7 +63,6 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
         }
 
         setCourses(coursesResponse.data || [])
-        setCategories(categoriesResponse.data || [])
       } catch (error) {
         toast.error('Failed to load courses')
         console.error('Error fetching data:', error)
@@ -95,11 +82,8 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
       }
 
       if (searchTerm) filters.search = searchTerm
-      if (selectedCategory !== 'all') filters.category = selectedCategory
-      if (selectedLevel !== 'all') filters.level = selectedLevel
       if (priceRange[0] > 0) filters.min_price = priceRange[0]
       if (priceRange[1] < 1000) filters.max_price = priceRange[1]
-      if (minRating > 0) filters.min_rating = minRating
 
       const response = await apiService.getCourses(filters)
 
@@ -114,7 +98,7 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
     } finally {
       setLoading(false)
     }
-  }, [searchTerm, selectedCategory, selectedLevel, selectedSort, priceRange, minRating])
+  }, [searchTerm, selectedSort, priceRange])
 
   // Debounced search effect
   useEffect(() => {
@@ -134,15 +118,12 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
   // Immediate filter effect for non-search filters
   useEffect(() => {
     fetchFilteredCourses()
-  }, [selectedCategory, selectedLevel, selectedSort, priceRange, minRating])
+  }, [selectedSort, priceRange])
 
   const resetFilters = () => {
     setSearchTerm('')
-    setSelectedCategory('all')
-    setSelectedLevel('all')
     setSelectedSort('-created_at')
     setPriceRange([0, 1000])
-    setMinRating(0)
   }
 
   const formatPrice = (price: number) => {
@@ -152,46 +133,9 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
     }).format(price)
   }
 
-  const getLevelColor = (level: string) => {
-    switch (level.toLowerCase()) {
-      case 'beginner':
-        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
-      case 'intermediate':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300'
-      case 'advanced':
-        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-      default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300'
-    }
-  }
-
-  const renderStars = (rating: number) => {
-    return Array.from({ length: 5 }, (_, i) => (
-      <Star
-        key={i}
-        className={`h-4 w-4 ${
-          i < Math.floor(rating)
-            ? 'fill-yellow-400 text-yellow-400'
-            : i < rating
-            ? 'fill-yellow-200 text-yellow-400'
-            : 'text-gray-300'
-        }`}
-      />
-    ))
-  }
-
-  const levelOptions = [
-    { value: 'all', label: 'All Levels' },
-    { value: 'beginner', label: 'Beginner' },
-    { value: 'intermediate', label: 'Intermediate' },
-    { value: 'advanced', label: 'Advanced' }
-  ]
-
   const sortingOptions = [
     { value: '-created_at', label: 'Newest First' },
     { value: 'created_at', label: 'Oldest First' },
-    { value: '-average_rating', label: 'Highest Rated' },
-    { value: 'average_rating', label: 'Lowest Rated' },
     { value: 'price', label: 'Price: Low to High' },
     { value: '-price', label: 'Price: High to Low' },
     { value: '-student_count', label: 'Most Popular' },
@@ -231,37 +175,6 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
             />
-          </div>
-
-          <div className="md:col-span-2">
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger>
-                <SelectValue placeholder="Category" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {categories.map((category) => (
-                  <SelectItem key={category.id} value={category.name}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="md:col-span-2">
-            <Select value={selectedLevel} onValueChange={setSelectedLevel}>
-              <SelectTrigger>
-                <SelectValue placeholder="Level" />
-              </SelectTrigger>
-              <SelectContent>
-                {levelOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
 
           <div className="md:col-span-2 flex gap-2">
@@ -313,21 +226,6 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
                 />
               </div>
 
-              {/* Minimum Rating */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Minimum Rating</label>
-                <Select value={minRating.toString()} onValueChange={(value) => setMinRating(Number(value))}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">Any Rating</SelectItem>
-                    <SelectItem value="3">3+ Stars</SelectItem>
-                    <SelectItem value="4">4+ Stars</SelectItem>
-                    <SelectItem value="4.5">4.5+ Stars</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
 
             <div className="flex justify-between items-center pt-4">
@@ -359,18 +257,13 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
           {courses.map((course) => (
             <Card key={course.id} className="overflow-hidden hover:shadow-lg transition-shadow">
               <div className="aspect-video relative overflow-hidden">
-                <ImageWithFallback
+                <img
                   src={course.image_upload}
                   alt={course.title}
                   width={400}
                   height={250}
                   className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute top-2 right-2">
-                  <Badge className={getLevelColor(course.level)}>
-                    {course.level}
-                  </Badge>
-                </div>
               </div>
 
               <CardHeader className="space-y-2">
@@ -383,10 +276,6 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
                   </CardTitle>
                 </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    {renderStars(course.average_rating)}
-                    <span>{course.average_rating || 0}</span>
-                  </div>
                   <div className="flex items-center gap-1">
                     <Users className="h-4 w-4" />
                     <span>{course.student_count || 0}</span>
@@ -404,7 +293,6 @@ export function CourseCatalog({ onCourseSelect, onEnroll }: CourseCatalogProps) 
                 </p>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">by {course.instructor_name}</span>
-                  <Badge variant="secondary">{course.category_name}</Badge>
                 </div>
               </CardContent>
 

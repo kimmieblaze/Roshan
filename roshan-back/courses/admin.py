@@ -4,73 +4,46 @@ from django.contrib.auth.models import User
 from django.utils.html import format_html
 from django.urls import reverse
 from django.utils.safestring import mark_safe
-from .models import Category, Course, Period, Enrollment, Review
+from .models import Course, Period, Review
 from accounts.models import User
 from django.contrib.admin.sites import NotRegistered
-# admin.py
-from django import forms
-
-
-@admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
-    list_display = ['name', 'course_count', 'created_at']
-    search_fields = ['name', 'description']
-    list_filter = ['created_at']
-
-    def course_count(self, obj):
-        return obj.courses.count()
-    course_count.short_description = 'Number of Courses'
+from enrollments.models import Enrollment
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    class Meta:
-        model = Course
-        fields = '__all__'
-
-        def clean(self):
-            cleaned_data = super().clean()
-            image_upload = cleaned_data.get('image_upload')
-            image_url = cleaned_data.get('image_url')
-
-            # Ensure only one image source is provided
-            if image_upload and image_url:
-                raise forms.ValidationError(
-                    "Use either image upload OR image URL, not both."
-                    )
-            return cleaned_data
-
-    list_display = ['title', 'instructor', 'category', 'level', 'price', 'student_count', 'is_active', 'created_at', 'duration_weeks']
-    list_filter = ['level', 'category', 'is_active', 'created_at', 'instructor']
-    search_fields = ['title', 'description', 'instructor__username', 'instructor__first_name', 'instructor__last_name']
-    list_editable = ['is_active', 'price']
-    readonly_fields = ['student_count', 'created_at', 'updated_at']
+    list_display = (
+        "id", "title", "level", "price",
+        "student_count", "is_active", "created_at"
+    )
+    list_filter = ("level", "is_active", "created_at")
+    search_fields = (
+        "title", "description",
+    )
+    list_editable = ("is_active", "price")
+    readonly_fields = ("student_count", "created_at", "updated_at")
 
     fieldsets = (
-        ('Basic Information', {
-            'fields': ('title', 'description', 'category', 'instructor')
+        ("Basic Information", {
+            "fields": ("title", "description")
         }),
-        ('Course Details', {
-            'fields': ('level', 'price', 'prerequisites', 'image', 'image_upload')
+        ("Course Details", {
+            "fields": ("level", "price", "prerequisites", "image", "image_upload")
         }),
-        ('Schedule', {
-            'fields': ('start_date', 'end_date', 'schedule')
+        ("Status", {
+            "fields": ("is_active",)
         }),
-        ('Status', {
-            'fields': ('is_active',)
+        ("Statistics", {
+            "fields": ("student_count", "created_at", "updated_at"),
+            "classes": ("collapse",)
         }),
-        ('Statistics', {
-            'fields': ('student_count', 'created_at', 'updated_at'),
-            'classes': ('collapse',)
-        })
     )
 
-    def student_count(self, obj):
-        return obj.enrollments.count()
-    student_count.short_description = 'Enrolled Students'
 
-    def duration_weeks(self, obj):
-        return obj.duration
-    duration_weeks.short_description = 'Duration (weeks)'
+
+    def student_count(self, obj):
+        # sum enrollments across all periods of this course
+        return sum(period.enrollments.count() for period in obj.periods.all())
+    student_count.short_description = "Total Students"
 
 class PeriodInline(admin.TabularInline):
     model = Period
@@ -79,9 +52,22 @@ class PeriodInline(admin.TabularInline):
 
 @admin.register(Period)
 class PeriodAdmin(admin.ModelAdmin):
-    list_display = ['name', 'course', 'start_time', 'end_time', 'days_of_week', 'enrolled_count', 'max_students', 'is_full']
+    list_display = ['name', 'course', 'get_instructor', 'start_time', 'end_time', 'days_of_week', 'enrolled_count',
+    'duration_weeks', 'max_students', 'is_full']
     list_filter = ['course', 'days_of_week']
     search_fields = ['name', 'course__title']
+
+    def get_instructor(self, obj):
+        instructors = obj.periods.values_list(
+            "instructor__first_name", "instructor__last_name"
+        )
+        names = [f"{fn} {ln}".strip() for fn, ln in instructors if fn or ln]
+        return ", ".join(names) if names else "—"
+    get_instructor.short_description = "Instructors"
+
+    def duration_weeks(self, obj):
+        return obj.duration
+    duration_weeks.short_description = "Duration (weeks)"
 
     def enrolled_count(self, obj):
         return obj.enrollments.count()
@@ -94,13 +80,21 @@ class PeriodAdmin(admin.ModelAdmin):
 
 @admin.register(Enrollment)
 class EnrollmentAdmin(admin.ModelAdmin):
-    list_display = ['student', 'course', 'period', 'enrolled_at', 'status', 'progress']
-    list_filter = ['status', 'enrolled_at', 'course__category', 'period']
-    search_fields = ['student__username', 'student__email', 'course__title']
-    list_editable = ['status', 'progress']
-    date_hierarchy = 'enrolled_at'
+    list_display = ['student', 'get_course', 'period', 'date_enrolled', 'status', 'progress']
+    list_filter = ['status', 'date_enrolled', 'period']
+    search_fields = [
+        'student__username',
+        'student__email',
+        'period__course__title',   # ✅ fixed (go through period)
+    ]
+    list_editable = ['status']
+    date_hierarchy = 'date_enrolled'
 
     actions = ['mark_completed', 'mark_active', 'remove_enrollment']
+
+    def get_course(self, obj):
+        return obj.period.course.title if obj.period and obj.period.course else "—"
+    get_course.short_description = "Course"
 
     def mark_completed(self, request, queryset):
         queryset.update(status='completed', progress=100)
@@ -121,7 +115,7 @@ class EnrollmentAdmin(admin.ModelAdmin):
 @admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
     list_display = ['course', 'student', 'created_at', 'is_approved']
-    list_filter = ['is_approved', 'created_at', 'course__category']
+    list_filter = ['is_approved', 'created_at']
     search_fields = ['course__title', 'student__username', 'comment']
     list_editable = ['is_approved']
     readonly_fields = ['created_at']
@@ -153,7 +147,6 @@ class EnrollmentInline(admin.TabularInline):
 class UserAdmin(BaseUserAdmin):
     inlines = [EnrollmentInline]
     list_display = ['username', 'email', 'first_name', 'last_name', 'enrollment_count', 'is_staff', 'date_joined']
-    list_filter = BaseUserAdmin.list_filter + ('enrollments__course__category',)
 
     def enrollment_count(self, obj):
         return obj.enrollments.count()

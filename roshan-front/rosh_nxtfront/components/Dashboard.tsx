@@ -5,7 +5,6 @@ import { Badge } from './ui/badge'
 import { Progress } from './ui/progress'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs'
 import { BookOpen, Clock, Calendar, TrendingUp, Award, Users, Play, CheckCircle } from 'lucide-react'
-import { ImageWithFallback } from './figma/ImageWithFallback'
 import { apiService } from '@/lib/api'
 import { toast } from 'sonner'
 
@@ -259,8 +258,8 @@ export function Dashboard({ user, onViewCourse }: DashboardProps) {
               {enrollments.map(enrollment => (
                 <Card key={enrollment.id} className="overflow-hidden">
                   <div className="aspect-video relative">
-                    <ImageWithFallback
-                      src={enrollment.course.image_upload}
+                    <img
+                      src={enrollment.image_upload}
                       alt={enrollment.course.title}
                       width={400}
                       height={250}

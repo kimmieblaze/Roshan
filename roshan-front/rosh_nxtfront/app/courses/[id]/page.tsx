@@ -1,67 +1,25 @@
 'use client'
 
-import { useParams, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
-import axios from 'axios'
-
 import { useAuth } from '@/components/providers/AuthProvider'
 import { CourseDetail } from '@/components/CourseDetail'
 import { EnrollmentFlow } from '@/components/EnrollmentFlow'
-import { Header } from '@/components/Header'
+import { SmartHeader } from '@/components/SmartHeader'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState, use } from 'react'
+import { toast } from 'sonner'
+import axios from 'axios'
 
-interface Course {
-  id: string
-  title: string
-  description: string
-  instructor_name: string
-  duration: string
-  student_count: number
-  average_rating: number
-  price: number
-  category_name: string
-  image: string
-  start_date: string
-  end_date: string
-  schedule: string
-  prerequisites_list?: string[]
-  instructor: {
-    id: number
-    full_name: string
-    bio?: string
-    avatar?: string
-  }
-  category: {
-    id: number
-    name: string
-    description?: string
-  }
-  reviews: Array<{
-    id: number
-    rating: number
-    comment: string
-    created_at: string
-    student_name: string
-  }>
-  periods: Array<{
-    id: number
-    name: string
-    start_time: string
-    end_time: string
-    days_of_week: string
-    max_students: number
-    enrolled_count: number
-    is_full: boolean
-  }>
+interface CourseDetailPageProps {
+  params: Promise<{ id?: string }>
 }
 
-export default function CourseDetailPage() {
+export default function CourseDetailPage({ params }: CourseDetailPageProps) {
+  const resolvedParams = use(params)
+  const courseId = resolvedParams?.id || ''
+
   const { user } = useAuth()
   const router = useRouter()
-  const params = useParams()
-  const courseId = typeof params?.id === 'string' ? params.id : ''
-
-  const [course, setCourse] = useState<Course | null>(null)
+  const [course, setCourse] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [enrollmentModalOpen, setEnrollmentModalOpen] = useState(false)
 
@@ -102,30 +60,50 @@ export default function CourseDetailPage() {
   }
 
   if (loading) {
-    return <div className="p-4 text-center text-gray-500">Loading course details...</div>
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <span className="ml-2">Loading course details...</span>
+      </div>
+    )
   }
 
   if (!course) {
-    return <div className="p-4 text-center text-red-500">Course not found.</div>
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-red-500 mb-2">Course not found</h2>
+          <p className="text-muted-foreground mb-4">The course you're looking for doesn't exist.</p>
+          <button
+            onClick={() => router.push('/courses')}
+            className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90"
+          >
+            Back to Courses
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
-    <div className="space-y-4">
-      <Header title={course.title} onBack={handleBack} />
-      <CourseDetail course={course} />
-      <button
-        onClick={handleEnrollClick}
-        className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition"
-      >
-        Enroll Now
-      </button>
-      {enrollmentModalOpen && (
-        <EnrollmentFlow
+    <div className="min-h-screen bg-background">
+      <SmartHeader currentView="courses" onViewChange={() => {}} />
+
+      <main className="container mx-auto px-4 py-8">
+        <CourseDetail
           course={course}
-          onComplete={handleEnrollmentComplete}
-          onCancel={() => setEnrollmentModalOpen(false)}
+          onBack={handleBack}
+          onEnroll={handleEnrollClick}
         />
-      )}
+
+        {enrollmentModalOpen && (
+          <EnrollmentFlow
+            course={course}
+            onComplete={handleEnrollmentComplete}
+            onCancel={() => setEnrollmentModalOpen(false)}
+          />
+        )}
+      </main>
     </div>
   )
 }
