@@ -224,7 +224,6 @@ def instructors_list(request):
     instructors = User.objects.filter(
         is_instructor=True,
         is_instructor_approved=True,
-        is_active=True
     ).select_related().prefetch_related('taught_courses')
 
     serializer = InstructorProfileSerializer(instructors, many=True)
@@ -239,7 +238,6 @@ def instructor_profile(request, instructor_id):
             id=instructor_id,
             is_instructor=True,
             is_instructor_approved=True,
-            is_active=True
         )
         serializer = InstructorProfileSerializer(instructor)
         return Response(serializer.data)
