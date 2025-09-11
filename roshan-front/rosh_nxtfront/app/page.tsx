@@ -21,7 +21,7 @@ export default function Page() {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const res = await axios.get('http://localhost:8000/api/courses/')
+        const res = await axios.get('https://roshan-sodl.onrender.com/api/courses/')
         setCourses(res.data)
       } catch (error) {
         console.error('Failed to fetch courses:', error)
