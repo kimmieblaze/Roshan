@@ -29,7 +29,7 @@ SECRET_KEY = 'django-insecure-pxnip0)n7&ent!1!td*n10cz*l==)t=j%id(bl6pms&6u#+9cw
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=lambda v: [s.strip() for s in v.split(',')])
+ALLOWED_HOSTS = onrender.com
 
 
 # Application definition
@@ -62,6 +62,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
 ]
 
 ROOT_URLCONF = 'roshdjbk.urls'
@@ -89,14 +90,11 @@ WSGI_APPLICATION = 'roshdjbk.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'roshandb',
-        'USER': 'roshandbuser',
-        'PASSWORD': 'ViRxPrNzMr19@20#sexy',
-        'HOST': 'localhost',
-        'PORT': '5432',
-    }
+    "default": dj_database_url.config(
+        default=os.environ.get("DATABASE_URL"),
+        conn_max_age=600,  # keeps connections alive, good for Render
+        ssl_require=True   # Render Postgres requires SSL
+    )
 }
 
 
@@ -181,6 +179,7 @@ SIMPLE_JWT = {
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "https://roshandatainstitute.vercel.app/",
 ]
 
 
@@ -200,4 +199,4 @@ EMAIL_HOST_PASSWORD = "tpws dypw lfpc ofyq"  # use Gmail App Password, not your 
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 
 # Where Next.js app is hosted
-FRONTEND_URL = "http://localhost:3000"
+FRONTEND_URL = "https://roshandatainstitute.vercel.app/"
