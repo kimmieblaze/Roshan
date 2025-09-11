@@ -66,6 +66,8 @@ class Course(models.Model):
         return 0.0
 
 
+from datetime import timedelta
+
 class Period(models.Model):
     DAY_CHOICES = [
         ('Mon', 'Monday'),
@@ -79,7 +81,15 @@ class Period(models.Model):
 
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='periods')
     name = models.CharField(max_length=100, help_text="e.g., Morning Batch, Evening Session")
-    instructor = models.ForeignKey( settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name='taught_courses', blank=True, null=True)
+    instructor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name='taught_courses',
+        blank=True,
+        null=True
+    )
+    start_date = models.DateField(null=True)   # ✅ new
+    end_date = models.DateField(null=True)     # ✅ new
     start_time = models.TimeField()
     end_time = models.TimeField()
     days_of_week = models.CharField(max_length=50, help_text="e.g., Mon,Wed,Fri")
@@ -91,7 +101,7 @@ class Period(models.Model):
 
     class Meta:
         unique_together = ['course', 'name']
-        ordering = ['start_time']
+        ordering = ['start_date', 'start_time']
 
     def __str__(self):
         return f"{self.course.title} - {self.name}"
@@ -102,7 +112,10 @@ class Period(models.Model):
 
     @property
     def instructor_name(self):
-        return f"{self.instructor.first_name} {self.instructor.last_name}".strip() or self.instructor.username
+        if self.instructor:
+            full_name = f"{self.instructor.first_name} {self.instructor.last_name}".strip()
+            return full_name if full_name else self.instructor.username
+        return "—"
 
     @property
     def is_full(self):
@@ -114,6 +127,14 @@ class Period(models.Model):
         day_map = dict(self.DAY_CHOICES)
         days = [day.strip() for day in self.days_of_week.split(',')]
         return ', '.join([day_map.get(day, day) for day in days if day])
+
+    @property
+    def duration_weeks(self):
+        """Calculate duration between start_date and end_date in weeks"""
+        if self.start_date and self.end_date:
+            delta = self.end_date - self.start_date
+            return (delta.days // 7) or 1  # at least 1 week
+        return None
 
 
 class Review(models.Model):
