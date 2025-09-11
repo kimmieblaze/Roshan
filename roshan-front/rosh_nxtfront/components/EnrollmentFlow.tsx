@@ -65,8 +65,7 @@ export function EnrollmentFlow({ course, onComplete, onCancel }: EnrollmentFlowP
 
     setIsEnrolling(true)
     try {
-      const response = await apiService.enrollInCourse(course.id, selectedPeriod)
-
+      const response = await apiService.enrollInCourse(course.id.toString(), selectedPeriod.toString())
       if (response.error) {
         throw new Error(response.error)
       }
