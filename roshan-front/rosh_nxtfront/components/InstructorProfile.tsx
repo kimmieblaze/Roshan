@@ -243,7 +243,7 @@ export function InstructorProfile() {
                 <h3 className="text-xl font-bold">{instructor.full_name}</h3>
                 <p className="text-sm text-muted-foreground">
                   <Badge variant="secondary" className="mr-1">Instructor</Badge>
-                  {instructor.specialties.join(' • ')}
+                  {instructor.specialties?.length ? instructor.specialties.join(' • ') : 'No specialties'}
                 </p>
                 <p className="text-sm text-muted-foreground">{instructor.bio}</p>
               </div>
