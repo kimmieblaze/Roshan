@@ -102,7 +102,6 @@ class ApiService {
 
         try {
           const errorData = await response.json() as Record<string, unknown>
-
           const errorMessages: string[] = []
 
           for (const [field, messages] of Object.entries(errorData)) {
@@ -129,6 +128,7 @@ class ApiService {
     }
   }
 
+  // ✅ Token methods
   public clearToken() {
     this.token = null
     if (typeof window !== 'undefined') {
@@ -145,6 +145,7 @@ class ApiService {
     }
   }
 
+  // ✅ Auth
   async login(email: string, password: string): Promise<ApiResponse<LoginResponse>> {
     const response = await this.request<LoginResponse>('/api/auth/login/', {
       method: 'POST',
@@ -204,9 +205,10 @@ class ApiService {
     })
   }
 
+  // ✅ Courses
   async getCourses(filters?: Record<string, string>): Promise<ApiResponse<Course[]>> {
     const params = new URLSearchParams(filters)
-    const endpoint = params.toString() ? `/api/courses/?${params.toString()}` : '/courses/'
+    const endpoint = params.toString() ? `/api/courses/?${params.toString()}` : '/api/courses/'
     return this.request<Course[]>(endpoint)
   }
 
@@ -216,7 +218,7 @@ class ApiService {
   }
 
   async getCategories(): Promise<ApiResponse<Category[]>> {
-    return this.request<Category[]>('/courses/categories/')
+    return this.request<Category[]>('/api/courses/categories/')
   }
 
   async enrollInCourse(courseId: string, periodId: string): Promise<ApiResponse<Enrollment>> {
@@ -228,6 +230,32 @@ class ApiService {
     })
   }
 
+  // ✅ Instructors
+  async getInstructors(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/api/instructors/')
+  }
+
+  async getInstructorProfile(): Promise<ApiResponse<any>> {
+    return this.request<any>('/api/instructors/me/')
+  }
+
+  // ✅ Messages
+  async sendMessage(data: { subject: string; message: string; priority: string }): Promise<ApiResponse<void>> {
+    return this.request<void>('/api/messages/', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    })
+  }
+
+  // ✅ Certificates
+  async awardCertificate(enrollmentId: string, certificateText: string): Promise<ApiResponse<void>> {
+    return this.request<void>(`/api/enrollments/${encodeURIComponent(enrollmentId)}/award_certificate/`, {
+      method: 'POST',
+      body: JSON.stringify({ certificate_text: certificateText })
+    })
+  }
+
+  // ✅ Activity logging
   async logActivity(action: string, details?: Record<string, unknown>): Promise<ApiResponse<void>> {
     return this.request('/api/monitoring/activity/', {
       method: 'POST',
@@ -239,7 +267,7 @@ class ApiService {
     })
   }
 
-  // Generic GET/POST/PUT/DELETE
+  // ✅ Generic GET/POST/PUT/DELETE
   async get<T>(endpoint: string): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint)
   }
