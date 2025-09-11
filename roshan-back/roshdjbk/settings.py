@@ -29,7 +29,7 @@ SECRET_KEY = 'django-insecure-pxnip0)n7&ent!1!td*n10cz*l==)t=j%id(bl6pms&6u#+9cw
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = https://roshan-sodl.onrender.com
+ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "").split(",")
 
 
 # Application definition
