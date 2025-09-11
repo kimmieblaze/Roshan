@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://roshan-sodl.onrender.com'
+const API_BASE_URL = 'https://roshan-sodl.onrender.com'
 
 interface ApiResponse<T> {
   data?: T
