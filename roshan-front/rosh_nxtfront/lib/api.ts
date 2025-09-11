@@ -146,7 +146,7 @@ class ApiService {
   }
 
   async login(email: string, password: string): Promise<ApiResponse<LoginResponse>> {
-    const response = await this.request<LoginResponse>('/auth/login/', {
+    const response = await this.request<LoginResponse>('/api/auth/login/', {
       method: 'POST',
       body: JSON.stringify({ email, password })
     })
@@ -163,7 +163,7 @@ class ApiService {
   }
 
   async register(userData: RegisterData): Promise<ApiResponse<LoginResponse>> {
-    const response = await this.request<LoginResponse>('/auth/register/', {
+    const response = await this.request<LoginResponse>('/api/auth/register/', {
       method: 'POST',
       body: JSON.stringify(userData)
     })
@@ -184,7 +184,7 @@ class ApiService {
       // ignore
     }
 
-    const response = await this.request<void>('/auth/logout/', {
+    const response = await this.request<void>('/api/auth/logout/', {
       method: 'POST',
       body: JSON.stringify({ refresh: refreshToken })
     })
@@ -194,11 +194,11 @@ class ApiService {
   }
 
   async getProfile(): Promise<ApiResponse<User>> {
-    return this.request<User>('/auth/profile/')
+    return this.request<User>('/api/auth/profile/')
   }
 
   async updateProfile(profileData: Partial<User>): Promise<ApiResponse<User>> {
-    return this.request<User>('/auth/profile/update/', {
+    return this.request<User>('/api/auth/profile/update/', {
       method: 'PUT',
       body: JSON.stringify(profileData)
     })
@@ -206,13 +206,13 @@ class ApiService {
 
   async getCourses(filters?: Record<string, string>): Promise<ApiResponse<Course[]>> {
     const params = new URLSearchParams(filters)
-    const endpoint = params.toString() ? `/courses/?${params.toString()}` : '/courses/'
+    const endpoint = params.toString() ? `/api/courses/?${params.toString()}` : '/courses/'
     return this.request<Course[]>(endpoint)
   }
 
   async getCourse(id: string): Promise<ApiResponse<Course>> {
     validateResourceAccess(id)
-    return this.request<Course>(`/courses/${encodeURIComponent(id)}/`)
+    return this.request<Course>(`/api/courses/${encodeURIComponent(id)}/`)
   }
 
   async getCategories(): Promise<ApiResponse<Category[]>> {
@@ -222,14 +222,14 @@ class ApiService {
   async enrollInCourse(courseId: string, periodId: string): Promise<ApiResponse<Enrollment>> {
     validateResourceAccess(courseId)
     validateResourceAccess(periodId)
-    return this.request<Enrollment>(`/courses/${encodeURIComponent(courseId)}/enroll/`, {
+    return this.request<Enrollment>(`/api/courses/${encodeURIComponent(courseId)}/enroll/`, {
       method: 'POST',
       body: JSON.stringify({ period_id: periodId })
     })
   }
 
   async logActivity(action: string, details?: Record<string, unknown>): Promise<ApiResponse<void>> {
-    return this.request('/monitoring/activity/', {
+    return this.request('/api/monitoring/activity/', {
       method: 'POST',
       body: JSON.stringify({
         action,
