@@ -23,7 +23,7 @@ from courses.serializers import CourseDetailSerializer
 from courses.models import Course
 from courses.serializers import CourseListSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
-from .serializers import InstructorSerializer
+from .serializers import InstructorProfileSerializer
 
 
 
@@ -245,15 +245,17 @@ def instructor_profile(request, instructor_id):
     except User.DoesNotExist:
         return Response({'error': 'Instructor not found'}, status=404)
 
-
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def instructor_me(request):
     user = request.user
     if not user.is_instructor:
-        return Response({"detail": "You are not an instructor."}, status=status.HTTP_403_FORBIDDEN)
+        return Response(
+            {"detail": "You are not an instructor."},
+            status=status.HTTP_403_FORBIDDEN
+        )
 
-    serializer = InstructorSerializer(user)
+    serializer = InstructorProfileSerializer(user)
     return Response(serializer.data)
 
 @api_view(['GET'])
