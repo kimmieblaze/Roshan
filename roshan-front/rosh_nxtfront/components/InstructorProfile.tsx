@@ -327,7 +327,7 @@ export function InstructorProfile() {
                                 </p>
                               </div>
                             </div>
-                            <Button variant="outline" size="sm" onClick={() => router.push(`/instructor/courses/${course.id}`)}>
+                            <Button variant="outline" size="sm" onClick={() => router.push(`/api/instructor/courses/${course.id}`)}>
                               View Course <ArrowRight className="ml-2 h-4 w-4" />
                             </Button>
                           </li>
@@ -336,7 +336,7 @@ export function InstructorProfile() {
                     ) : (
                       <div className="text-center py-8 text-muted-foreground">
                         <p>You have not created any courses yet.</p>
-                        <Button className="mt-4" onClick={() => router.push('/instructor/courses/new')}>
+                        <Button className="mt-4" onClick={() => router.push('/api/instructor/courses/new')}>
                           Create New Course
                         </Button>
                       </div>
