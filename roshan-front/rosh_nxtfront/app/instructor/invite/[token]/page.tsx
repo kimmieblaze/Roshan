@@ -17,7 +17,7 @@ export default function AcceptInvitePage() {
   useEffect(() => {
     async function verifyInvite() {
       try {
-        const res = await fetch(`http://127.0.0.1:8000/api/instructors/verify-invite/${token}/`)
+        const res = await fetch(`https://roshan-sodl.onrender.com/api/instructors/verify-invite/${token}/`)
         if (!res.ok) throw new Error("Invalid or expired invite.")
         const data = await res.json()
         setValid(true)
@@ -37,7 +37,7 @@ export default function AcceptInvitePage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/instructors/accept-invite/${token}/`, {
+      const res = await fetch(`https://roshan-sodl.onrender.com/api/instructors/accept-invite/${token}/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
