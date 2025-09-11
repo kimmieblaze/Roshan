@@ -222,12 +222,13 @@ class ApiService {
   }
 
   async enrollInCourse(courseId: string, periodId: string): Promise<ApiResponse<Enrollment>> {
-    validateResourceAccess(courseId.toString())
-    validateResourceAccess(periodId.toString())
-    return this.request<Enrollment>(`/api/courses/${encodeURIComponent(courseId)}/enroll/`, {
-      method: 'POST',
-      body: JSON.stringify({ period_id: periodId })
-    })
+      validateResourceAccess(courseId)
+      validateResourceAccess(periodId)
+      
+      return this.request<Enrollment>(`/api/courses/${encodeURIComponent(courseId)}/enroll/`, {
+          method: 'POST',
+          body: JSON.stringify({ period_id: periodId })
+      })
   }
 
   // ✅ Instructors
