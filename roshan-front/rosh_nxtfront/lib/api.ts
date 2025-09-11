@@ -221,13 +221,13 @@ class ApiService {
     return this.request<Category[]>('/api/courses/categories/')
   }
 
-  async enrollInCourse(courseId: string, periodId: string): Promise<ApiResponse<Enrollment>> {
+  async enrollInCourse(courseId: string, periodId: string | number): Promise<ApiResponse<Enrollment>> {
       validateResourceAccess(courseId)
-      validateResourceAccess(periodId)
+      validateResourceAccess(periodId.toString())
       
       return this.request<Enrollment>(`/api/courses/${encodeURIComponent(courseId)}/enroll/`, {
           method: 'POST',
-          body: JSON.stringify({ period_id: periodId })
+          body: JSON.stringify({ period_id: Number(periodId) }) // convert to number
       })
   }
 
