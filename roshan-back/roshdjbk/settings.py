@@ -179,9 +179,12 @@ SIMPLE_JWT = {
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    "https://roshandatainstitute.vercel.app/",
+    "https://roshandatainstitute.vercel.app",
 ]
 
+CSRF_TRUSTED_ORIGINS = [
+    "https://roshandatainstitute.vercel.app",
+]
 
 CORS_ALLOW_CREDENTIALS = True
 
@@ -199,4 +202,4 @@ EMAIL_HOST_PASSWORD = "tpws dypw lfpc ofyq"  # use Gmail App Password, not your 
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 
 # Where Next.js app is hosted
-FRONTEND_URL = "https://roshandatainstitute.vercel.app/"
+FRONTEND_URL = "https://roshandatainstitute.vercel.app"
