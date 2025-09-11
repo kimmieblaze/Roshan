@@ -52,21 +52,31 @@ class PeriodInline(admin.TabularInline):
 
 @admin.register(Period)
 class PeriodAdmin(admin.ModelAdmin):
-    list_display = ['name', 'course', 'get_instructor', 'start_time', 'end_time', 'days_of_week', 'enrolled_count',
-    'duration_weeks', 'max_students', 'is_full']
-    list_filter = ['course', 'days_of_week']
-    search_fields = ['name', 'course__title']
+    list_display = [
+        'name', 'course', 'instructor_name',
+        'start_date', 'end_date', 'duration_weeks',
+        'start_time', 'end_time', 'days_of_week',
+        'enrolled_count', 'max_students', 'is_full'
+    ]
+    readonly_fields = ['duration_weeks', 'enrolled_count', 'is_full']  # ✅ show in form too
 
-    def get_instructor(self, obj):
-        instructors = obj.periods.values_list(
-            "instructor__first_name", "instructor__last_name"
-        )
-        names = [f"{fn} {ln}".strip() for fn, ln in instructors if fn or ln]
-        return ", ".join(names) if names else "—"
-    get_instructor.short_description = "Instructors"
+    fieldsets = (
+        ("Basic Info", {
+            "fields": ("name", "course", "instructor")
+        }),
+        ("Schedule", {
+            "fields": ("start_date", "end_date", "start_time", "end_time", "days_of_week", "duration_weeks")
+        }),
+        ("Capacity", {
+            "fields": ("max_students", "is_full", "enrolled_count")
+        }),
+        ("Venue", {
+            "fields": ("venue_name", "venue_address", "venue_coordinates")
+        }),
+    )
 
     def duration_weeks(self, obj):
-        return obj.duration
+        return obj.duration_weeks or "—"
     duration_weeks.short_description = "Duration (weeks)"
 
     def enrolled_count(self, obj):
