@@ -46,7 +46,7 @@ export default function InstructorsPage() {
 
   const fetchInstructors = async () => {
     try {
-      const response = await apiService.get('/instructors/') // <-- use your API endpoint here
+      const response = await apiService.get('/api/instructors/') // <-- use your API endpoint here
       if (response.error) throw new Error(response.error)
         setInstructors(response.data || [])
     } catch (error) {
