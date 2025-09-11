@@ -10,7 +10,6 @@ urlpatterns = [
     path('profile/update/', views.update_profile, name='update_profile'),
     path('instructors/', views.instructors_list, name='instructors-list'),
     path('instructor/<int:instructor_id>/', views.instructor_profile, name='instructor-profile'),
-    path("instructors/", views.instructors_list, name="instructors-list"),
     path("instructors/me/", views.instructor_me, name="instructor-me"),
     path("instructors/invite/", views.InviteInstructorView.as_view(), name="invite-instructor"),
     path("instructors/verify-invite/<uuid:token>/", views.verify_invite, name="verify-invite"),
