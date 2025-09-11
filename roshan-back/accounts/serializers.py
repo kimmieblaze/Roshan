@@ -2,6 +2,9 @@ from rest_framework import serializers
 from django.contrib.auth import get_user_model, authenticate
 from django.contrib.auth.password_validation import validate_password
 from .models import InstructorInvite, InstructorMessage
+from enrollments.models import Enrollment
+from courses.models import Course
+from accounts.models import Student
 
 User = get_user_model()
 
@@ -92,11 +95,14 @@ class InstructorProfileSerializer(serializers.ModelSerializer):
         return obj.full_name
 
     def get_course_count(self, obj):
-        return obj.taught_courses.filter(is_active=True).count()
+        # Count distinct courses across all periods this instructor teaches
+        return Course.objects.filter(periods__instructor=obj).distinct().count()
 
     def get_student_count(self, obj):
-        from enrollments.models import Enrollment
-        return Enrollment.objects.filter(period__course__instructor=obj).count()
+        # Count unique students across all courses taught by this instructor
+        return Student.objects.filter(
+            enrolled_courses__periods__instructor=obj
+        ).distinct().count()
 
 class InstructorMessageSerializer(serializers.ModelSerializer):
     instructor_name = serializers.CharField(source='instructor.full_name', read_only=True)
