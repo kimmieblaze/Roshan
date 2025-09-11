@@ -131,7 +131,7 @@ export function EnrollmentFlow({ course, onComplete, onCancel }: EnrollmentFlowP
         {step === 1 && (
           <div className="space-y-6">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span>Instructor: {course.instructor.full_name}</span>
+              <span>Instructor: {course.instructor?.full_name || 'N/A'}</span>
             </div>
 
             <div className="space-y-4">
@@ -244,7 +244,7 @@ export function EnrollmentFlow({ course, onComplete, onCancel }: EnrollmentFlowP
                   </div>
                   <div>
                     <h4 className="font-medium">Instructor</h4>
-                    <p className="text-sm">{course.instructor.full_name}</p>
+                    <p className="text-sm">{course.instructor?.full_name || 'N/A'}</p>
                   </div>
                   <div>
                     <h4 className="font-medium">Schedule</h4>
