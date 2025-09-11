@@ -177,7 +177,7 @@ export function Settings() {
 
       // Use fetch directly for file upload since our apiService expects JSON
       const token = localStorage.getItem('authToken')
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api'}/auth/upload-avatar/`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://roshan-sodl.onrender.com/api'}/auth/upload-avatar/`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`
