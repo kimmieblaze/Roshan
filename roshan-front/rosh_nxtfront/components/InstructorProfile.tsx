@@ -283,7 +283,7 @@ export function InstructorProfile() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Card>
                 <CardContent className="p-4 text-center">
-                  <h4 className="text-3xl font-bold">{instructor.total_courses}</h4>
+                  <h4 className="text-3xl font-bold">{instructor.total_courses ? instructor.total_courses : 'No courses'}</h4>
                   <p className="text-sm text-muted-foreground">Courses Taught</p>
                 </CardContent>
               </Card>
