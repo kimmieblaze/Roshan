@@ -104,6 +104,12 @@ class InstructorProfileSerializer(serializers.ModelSerializer):
             enrolled_courses__periods__instructor=obj
         ).distinct().count()
 
+    def get_instructor_specialties(self, obj):
+        if obj.instructor_specialties:
+            # Convert string with line breaks into a list
+            return [s.strip() for s in obj.instructor_specialties.splitlines() if s.strip()]
+        return []
+
 class InstructorMessageSerializer(serializers.ModelSerializer):
     instructor_name = serializers.CharField(source='instructor.full_name', read_only=True)
     course_title = serializers.CharField(source='course.title', read_only=True)
