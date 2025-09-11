@@ -94,6 +94,10 @@ class InstructorProfileSerializer(serializers.ModelSerializer):
     def get_full_name(self, obj):
         return obj.full_name
 
+    def get_courses(self, obj):
+        courses = Course.objects.filter(periods__instructor=obj).distinct()
+        return [{'id': c.id, 'title': c.title, 'students': c.enrollments.count()} for c in courses]
+
     def get_course_count(self, obj):
         # Count distinct courses across all periods this instructor teaches
         return Course.objects.filter(periods__instructor=obj).distinct().count()
